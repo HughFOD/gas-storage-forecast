@@ -140,6 +140,26 @@ def parse_hist_htm(text: str) -> pd.DataFrame:
 SPANS: dict = {}  # weeks downloaded per region, for run_notes.json
 
 
+def _fill_from_total(df: pd.DataFrame) -> pd.DataFrame:
+    """If one region's series stops early (EIA's Pacific page stalled in May 2026), fill
+    its missing weeks as the Lower 48 total minus the other four regions: the five
+    regions add up to the total. Checked against weeks where the region was published."""
+    total = fetch_storage(refresh=False).set_index("week_ending")["storage_bcf"]
+    for region in df.columns:
+        others = df.drop(columns=region)
+        gap = df[region].isna() & others.notna().all(axis=1) & df.index.isin(total.index)
+        if not gap.any():
+            continue
+        both = df[region].notna() & others.notna().all(axis=1) & df.index.isin(total.index)
+        implied = total.reindex(df.index) - others.sum(axis=1)
+        err = (implied[both] - df.loc[both, region]).abs()
+        SPANS[f"{region} check"] = {"weeks compared": int(both.sum()), "largest difference (Bcf)": float(err.max()),
+                                    "weeks filled": int(gap.sum())}
+        if err.tail(104).max() <= 5:  # only fill if the identity holds in the last two years
+            df.loc[gap, region] = implied[gap]
+    return df
+
+
 def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
     """Working gas by EIA storage region: week_ending plus one column per region (Bcf).
     Optional: returns the cached copy, or None, if the download fails."""
@@ -162,7 +182,9 @@ def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
             print(f"    {region}: {len(s)} weeks, {s['week_ending'].min():%Y-%m-%d} to {s['week_ending'].max():%Y-%m-%d}")
             SPANS[region] = [len(s), f"{s['week_ending'].min():%Y-%m-%d}", f"{s['week_ending'].max():%Y-%m-%d}"]
             parts.append(s.set_index("week_ending")["storage_bcf"].rename(region))
-        df = pd.concat(parts, axis=1).dropna().reset_index()
+        df = pd.concat(parts, axis=1)
+        df = _fill_from_total(df)
+        df = df.dropna().reset_index()
         df = df[df["week_ending"] >= config.STORAGE_START]
         df.to_csv(cache, index=False)
         print(f"  Downloaded EIA regional storage: {len(df)} weeks")
