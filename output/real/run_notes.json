@@ -1,0 +1,69 @@
+{
+ "inputs": [
+  "cust",
+  "regions"
+ ],
+ "regional storage weeks": 853,
+ "supply months": 357,
+ "daily weather cities": [
+  "Atlanta",
+  "Boston",
+  "Chicago",
+  "Columbus",
+  "Dallas",
+  "Denver",
+  "Detroit",
+  "Houston",
+  "Kansas City",
+  "Los Angeles",
+  "Miami",
+  "Minneapolis",
+  "Nashville",
+  "New York",
+  "Philadelphia",
+  "Phoenix",
+  "Pittsburgh",
+  "Salt Lake City",
+  "San Francisco",
+  "Seattle",
+  "Washington"
+ ],
+ "region frames": {
+  "East": 852,
+  "Midwest": 852,
+  "South Central": 852,
+  "Mountain": 852,
+  "Pacific": 852
+ },
+ "models": {
+  "Weather-adjusted 5-yr avg": {
+   "test weeks": 464,
+   "national": 464
+  },
+  "Ridge regression": {
+   "test weeks": 464,
+   "national": 464
+  },
+  "Gradient boosting": {
+   "test weeks": 464,
+   "national": 464
+  },
+  "Ridge, customer-weighted weather": {
+   "test weeks": 464,
+   "national": 464
+  },
+  "Ridge + supply data": {
+   "test weeks": 464,
+   "national": 464
+  },
+  "Regional model": {
+   "test weeks": 464,
+   "East": 435,
+   "Midwest": 435,
+   "South Central": 435,
+   "Mountain": 435,
+   "Pacific": 435,
+   "dropped": true
+  }
+ }
+}
