@@ -137,6 +137,9 @@ def parse_hist_htm(text: str) -> pd.DataFrame:
     return _tidy(pd.DataFrame(rows, columns=["week_ending", "storage_bcf"]))
 
 
+SPANS: dict = {}  # weeks downloaded per region, for run_notes.json
+
+
 def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
     """Working gas by EIA storage region: week_ending plus one column per region (Bcf).
     Optional: returns the cached copy, or None, if the download fails."""
@@ -156,6 +159,8 @@ def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
                 r = requests.get(config.REGION_XLS.format(code=code), timeout=60, headers=ua)
                 r.raise_for_status()
                 s = parse_xls(r.content)
+            print(f"    {region}: {len(s)} weeks, {s['week_ending'].min():%Y-%m-%d} to {s['week_ending'].max():%Y-%m-%d}")
+            SPANS[region] = [len(s), f"{s['week_ending'].min():%Y-%m-%d}", f"{s['week_ending'].max():%Y-%m-%d}"]
             parts.append(s.set_index("week_ending")["storage_bcf"].rename(region))
         df = pd.concat(parts, axis=1).dropna().reset_index()
         df = df[df["week_ending"] >= config.STORAGE_START]

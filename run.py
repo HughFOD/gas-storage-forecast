@@ -42,6 +42,7 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
     print(f"    candidate inputs: base{''.join(', ' + k for k in frames)}")
     notes = {"inputs": sorted(frames),
              "regional storage weeks": None if regional is None else int(len(regional)),
+             "regional spans": storage.SPANS,
              "supply months": None if monthly is None else int(len(monthly)),
              "daily weather cities": sorted(daily["city"].unique()) if daily is not None and len(daily) else [],
              "region frames": {r: int(f[["hdd", "cdd", "change_bcf"]].notna().all(axis=1).sum())
