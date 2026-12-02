@@ -40,11 +40,19 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
     df = features.build(stor, wk)
     frames = build_frames(stor, daily, regional, monthly)
     print(f"    candidate inputs: base{''.join(', ' + k for k in frames)}")
+    notes = {"inputs": sorted(frames),
+             "regional storage weeks": None if regional is None else int(len(regional)),
+             "supply months": None if monthly is None else int(len(monthly)),
+             "daily weather cities": sorted(daily["city"].unique()) if daily is not None and len(daily) else [],
+             "region frames": {r: int(f[["hdd", "cdd", "change_bcf"]].notna().all(axis=1).sum())
+                               for r, f in frames.get("regions", {}).items()}}
     last_week = df.loc[df["change_bcf"].notna(), "week_ending"].max()
     print(f"    {df['change_bcf'].notna().sum()} storage weeks, latest {last_week:%Y-%m-%d}")
 
     print("3/5 Walk-forward test (each week predicted using only earlier data) ...")
     pred = models.walk_forward(df, frames=frames)
+    notes["models"] = models.NOTES
+    (out / "run_notes.json").write_text(json.dumps(notes, indent=1, default=str))
     m = report.metrics(pred)
     hold = pd.Timestamp(config.HOLDOUT_START)
     m_val = report.metrics(pred[pred["week_ending"] < hold])

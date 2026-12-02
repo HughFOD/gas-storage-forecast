@@ -104,6 +104,7 @@ class RegionalModel(RidgeModel):
 
 MODELS = [WeatherAdjusted, RidgeModel, Boosting, CustomerRidge, SupplyRidge, RegionalModel]
 MIN_COVERAGE = 0.95  # a candidate that can't forecast 95% of the test weeks is dropped
+NOTES: dict = {}     # why candidates were skipped, written to run_notes.json
 
 
 def usable(df: pd.DataFrame, features=FEATURES) -> pd.Series:
@@ -148,14 +149,17 @@ def walk_forward(df: pd.DataFrame, test_start: str | None = None, frames: dict |
     for M in MODELS:
         fs = _frames_for(M, frames)
         if fs is None:
+            NOTES[M.name] = f"skipped: no '{M.frame}' input"
             continue
         parts = [_walk_one(M, f, weeks) for f in fs.values()]
+        NOTES[M.name] = {"test weeks": len(weeks), **{k or "national": len(pp) for k, pp in zip(fs, parts)}}
         common = set.intersection(*(set(p) for p in parts))
         p = {t: sum(pp[t] for pp in parts) for t in common}
         if len(p) >= MIN_COVERAGE * len(weeks):
             preds[M.name] = p
         else:
             print(f"    (dropped {M.name}: forecasts only {len(p)} of {len(weeks)} test weeks)")
+            NOTES[M.name]["dropped"] = True
     keep = set(weeks).intersection(*(set(p) for p in preds.values())) if preds else set(weeks)
     rows = [(t, name, p[t]) for name, p in preds.items() for t in weeks if t in keep]
     for name, rule in BENCHMARKS.items():
