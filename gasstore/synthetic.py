@@ -24,12 +24,16 @@ def make(seed: int = config.RANDOM_SEED, today: date | None = None):
     for t in range(1, n):
         shared[t] = 0.8 * shared[t - 1] + rng.normal(0, 3.5)
     frames = []
-    for city, (lat, lon, _, _) in config.CITIES.items():
+    # Cities added later draw from their own random stream, so the original demo data
+    # (and its test results) stay exactly the same.
+    extra = np.random.default_rng(seed + 1)
+    for city, (lat, lon, hw, cw) in config.CITIES.items():
+        r = rng if (hw > 0 or cw > 0) else extra
         mean = 95 - 1.05 * lat            # colder up north
         amp = 0.55 * lat - 3              # bigger seasons up north
         local = np.zeros(n)
         for t in range(1, n):
-            local[t] = 0.6 * local[t - 1] + rng.normal(0, 3)
+            local[t] = 0.6 * local[t - 1] + r.normal(0, 3)
         temp = mean - amp * np.cos(2 * np.pi * (doy - 15) / 365.25) + shared + local
         frames.append(pd.DataFrame({"date": days, "city": city, "temp_f": temp.round(1)}))
     daily = pd.concat(frames, ignore_index=True)

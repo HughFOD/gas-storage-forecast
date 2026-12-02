@@ -3,9 +3,21 @@ name: Daily nowcast update
 # Every day after EIA's 10:30 ET storage report: download the latest storage numbers and
 # weather, rerun the walk-forward test and the nowcast, rebuild the website and publish it.
 on:
+  push:
+    branches: [model-upgrades]   # TEMPORARY: test run on real data; removed before merging
   schedule:
     - cron: "7 16 * * *"      # 16:07 UTC = 12:07 PM New York time in summer, 11:07 AM in winter
   workflow_dispatch:           # also lets you run it by hand from the Actions tab
+    inputs:                    # optional: record the analyst survey for a week (e.g. from the news on Wednesday)
+      week_ending:
+        description: "Week ending (Friday, YYYY-MM-DD) for the analyst consensus"
+        required: false
+      consensus_bcf:
+        description: "Analyst consensus in Bcf (negative for a withdrawal)"
+        required: false
+      source:
+        description: "Where the number came from (e.g. Reuters poll)"
+        required: false
 
 permissions:
   contents: write
@@ -33,6 +45,13 @@ jobs:
           path: data/raw/weather_daily.csv
           key: weather-${{ github.run_id }}
           restore-keys: weather-
+      - name: Record the analyst consensus
+        if: ${{ inputs.week_ending != '' && inputs.consensus_bcf != '' }}
+        env:
+          WEEK: ${{ inputs.week_ending }}
+          BCF: ${{ inputs.consensus_bcf }}
+          SRC: ${{ inputs.source }}
+        run: python -m gasstore.consensus "$WEEK" "$BCF" "$SRC"
       - name: Download data and rerun the analysis
         run: python run.py analyze --fresh-storage
       - name: Rebuild the website
@@ -41,7 +60,7 @@ jobs:
         run: |
           git config user.name "nowcast-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f docs output/real data/raw/storage.csv
+          git add -f docs output/real data/raw/storage.csv data/forecast_log.csv data/consensus.csv
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Nowcast update $(date -u +%Y-%m-%d)"
           git push

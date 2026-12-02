@@ -11,20 +11,40 @@ import time
 
 import pandas as pd
 
-from gasstore import config, features, models, quality, report, storage, synthetic, weather
+from gasstore import (config, features, forecastlog, models, quality, report, storage, supply, synthetic,
+                      value, weather)
 
 
-def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode: str) -> str:
+def build_frames(stor, daily, regional=None, monthly=None) -> dict:
+    """Feature tables for the newer candidate models. Anything missing is skipped, and
+    the models that need it are left out of the comparison."""
+    frames = {}
+    if daily is None or daily.empty:
+        return frames
+    sets = weather.weather_sets(daily)
+    if "cust" in sets:
+        frames["cust"] = features.add_supply(features.build(stor, sets["cust"]), monthly)
+    if regional is not None and "cust" in sets:
+        frames["regions"] = {
+            r: features.build(regional[["week_ending", r]].rename(columns={r: "storage_bcf"}), sets[r])
+            for r in config.REGIONS if r in regional.columns and r in sets}
+    return frames
+
+
+def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode: str,
+            regional=None, monthly=None) -> str:
     """Everything after the download. wk = weekly degree days; daily = daily temperatures
-    (only used for the weather data checks; may be empty)."""
+    (used for the newer weightings and the weather data checks; may be empty)."""
     out.mkdir(parents=True, exist_ok=True)
     print("2/5 Building weekly features ...")
     df = features.build(stor, wk)
+    frames = build_frames(stor, daily, regional, monthly)
+    print(f"    candidate inputs: base{''.join(', ' + k for k in frames)}")
     last_week = df.loc[df["change_bcf"].notna(), "week_ending"].max()
     print(f"    {df['change_bcf'].notna().sum()} storage weeks, latest {last_week:%Y-%m-%d}")
 
     print("3/5 Walk-forward test (each week predicted using only earlier data) ...")
-    pred = models.walk_forward(df)
+    pred = models.walk_forward(df, frames=frames)
     m = report.metrics(pred)
     hold = pd.Timestamp(config.HOLDOUT_START)
     m_val = report.metrics(pred[pred["week_ending"] < hold])
@@ -32,7 +52,11 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
     # The model is chosen on the validation years only, so the holdout score is an honest estimate.
     val = m_val[(m_val["season"] == "all year") & m_val["model"].isin(report.MODEL_NAMES)]
     best = val.sort_values("MAE (Bcf)").iloc[0]["model"]
-    now = models.nowcast(df, pred)
+    print("    validation (2018-2021) average miss: " +
+          ", ".join(f"{r['model']} {r['MAE (Bcf)']:.1f}" for _, r in val.sort_values("MAE (Bcf)").iterrows()))
+    now = models.nowcast(df, pred, frames)
+    if mode == "analyze" and not now.empty:
+        forecastlog.update(now[now["model"] == best])
 
     print("4/5 Checking data quality ...")
     q = quality.check(df, daily, pred[pred["model"] == best])
@@ -50,6 +74,14 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
     df.to_csv(out / "weekly_features.csv", index=False)
     if not now.empty:
         now.round({"pred": 1, "lower": 1, "upper": 1}).to_csv(out / "nowcast.csv", index=False)
+    if mode == "analyze":
+        # What the forecast is worth in futures prices (report days up to April 2024).
+        try:
+            v = value.run(pred, best, out, config.HOLDOUT_START)
+            if v:
+                print(f"    Price check: {v['reports']} report days, trading test {v['total_pnl']:+,.0f} $ per contract")
+        except Exception as e:  # noqa: BLE001 - never stops the run
+            print(f"    !! Skipped the price check: {e}")
     cons = report.consensus_compare(pred, best)
     report.charts(df, pred, m, best, out)
     return report.summary(m, best, now, q, cons, mode, out, last_week, m_hold=m_hold)
@@ -73,8 +105,12 @@ def main():
         if not args.refresh and stor["week_ending"].max() < pd.Timestamp.today() - pd.Timedelta(days=13):
             stor = storage.fetch_storage(refresh=True)
         daily = weather.fetch_daily(refresh=args.refresh)
+        regional = storage.fetch_regional()
+        monthly = supply.fetch_supply()
         out = config.OUTPUT / "real"
-    text = analyze(stor, weather.weekly_degree_days(daily), daily, out, args.mode)
+    if args.mode == "demo":
+        regional = monthly = None
+    text = analyze(stor, weather.weekly_degree_days(daily), daily, out, args.mode, regional, monthly)
     print("\n" + text)
     print(f"Finished in {time.time() - t0:.0f}s. Results in {out}")
 

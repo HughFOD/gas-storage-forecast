@@ -14,7 +14,7 @@ import shutil
 import numpy as np
 import pandas as pd
 
-from . import config
+from . import config, forecastlog
 
 REPO_URL = "https://github.com/HughFOD/gas-storage-forecast"
 
@@ -89,6 +89,43 @@ color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 @media (max-width:700px){.call{padding:22px 20px}.call-main{grid-template-columns:1fr}
 .side{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px;grid-template-columns:1fr 1fr}
 .notes{grid-template-columns:1fr}.side .val{font-size:1.4rem}}
+
+/* last report verdict */
+.verdict{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 26px;
+display:grid;grid-template-columns:auto 1fr;gap:8px 26px;align-items:center}
+.verdict .badge{grid-row:span 2;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
+background:var(--flame);color:#fff;font:700 2rem/1 var(--display)}
+.verdict.lost .badge{background:var(--heat)}
+.verdict h3{margin:0;font-size:1.45rem;line-height:1.2}
+.verdict .vs{display:grid;grid-template-columns:max-content 1fr max-content;gap:6px 12px;align-items:center;max-width:560px;font-size:.93rem;color:var(--muted)}
+.verdict .bar{height:12px;border-radius:0 6px 6px 0;background:var(--flame)}
+.verdict .bar.a5{background:var(--heat)}
+.verdict .vs b{font-family:var(--display);font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.verdict .facts{grid-column:1/-1;margin:8px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.92rem;
+display:flex;flex-wrap:wrap;gap:4px 26px}
+.verdict .facts b{color:var(--ink);font-weight:600}
+.ok{color:var(--flame);font-weight:700}.no{color:var(--heat);font-weight:700}
+@media (max-width:600px){.verdict{grid-template-columns:1fr;padding:18px 20px}.verdict .badge{grid-row:auto;width:48px;height:48px;font-size:1.5rem}}
+
+/* 52-week record */
+.record{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 18px}
+.record h3{margin:0 0 2px}.record p{margin:0 0 12px;color:var(--muted);font-size:.93rem}
+.record .tablewrap{border:0;border-radius:0}.pending{margin:10px 0 0!important}
+.lockline{margin:4px 0 0;color:var(--muted);font-size:.88rem}
+.cells{display:grid;grid-template-columns:repeat(26,1fr);gap:5px}
+@media (max-width:700px){.cells{grid-template-columns:repeat(13,1fr)}}
+.cell{aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font:700 .72rem/1 var(--body);color:#fff;background:var(--flame);position:relative}
+.cell.l{background:transparent;box-shadow:inset 0 0 0 2px var(--heat);color:var(--heat)}
+.cell:hover::after,.cell:focus::after{content:attr(data-t);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);
+background:var(--ink);color:var(--paper);font:400 .8rem/1.4 var(--body);padding:6px 9px;border-radius:6px;white-space:pre;z-index:3;pointer-events:none}
+.cells-axis{display:flex;justify-content:space-between;font-size:.8rem;color:var(--faint);margin-top:6px}
+.keys2{display:flex;gap:18px;font-size:.86rem;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+.keys2 span{display:inline-flex;align-items:center;gap:7px}
+.keys2 i{width:14px;height:14px;border-radius:3px;background:var(--flame)}
+.keys2 i.l{background:transparent;box-shadow:inset 0 0 0 2px var(--heat)}
+
+/* money */
+.money-verdict{font-family:var(--display);font-weight:600;font-size:1.6rem;line-height:1.2;margin:0 0 8px;max-width:30em}
 
 /* recent calls */
 .tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -327,6 +364,14 @@ lineChart("c-err", {
   marker: D.err.holdout_i != null ? {i: D.err.holdout_i, text: "Unseen weeks start"} : null,
 });
 
+if (D.money) lineChart("c-money", {
+  label: "Running total of the trading test, dollars per contract",
+  x: D.money.date, height: 240, zero: true,
+  series: [{name: "Running total", values: D.money.pnl, color: "--flame", width: 2}],
+  yfmt: v => (v < 0 ? "\u2212$" : "$") + Math.abs(Math.round(v / 1000)) + "k",
+  xfmt: d => "Report on " + fmtD(d), xticks: X => monthTicks(X, 6),
+});
+
 lineChart("c-weather", {
   label: "Heating degree days and storage change by week, last three winters and summers",
   x: D.wx.week, height: 260, zero: true,
@@ -383,7 +428,7 @@ def build(src=None, dest=None) -> str:
 
     a = m[m["season"] == "all year"].set_index("model")
     from .report import MODEL_NAMES
-    best = info.get("best") or a.loc[MODEL_NAMES, "MAE (Bcf)"].idxmin()
+    best = info.get("best") or a.loc[[n for n in MODEL_NAMES if n in a.index], "MAE (Bcf)"].idxmin()
     b, avg = a.loc[best], a.loc["5-year average"]
     s = m.set_index(["model", "season"])
     win_b, win_a = s.loc[(best, "withdrawal"), "MAE (Bcf)"], s.loc[("5-year average", "withdrawal"), "MAE (Bcf)"]
@@ -461,10 +506,12 @@ def build(src=None, dest=None) -> str:
         miss = abs(r["pred"] - r["actual"])
         miss5 = abs(r["avg5"] - r["actual"])
         better = miss < miss5
+        inr = r["lower"] <= r["actual"] <= r["upper"]
         rec_rows += (f"<tr><td>{r['week_ending']:%b %-d, %Y}</td><td>{_sgn(r['pred'])}</td><td><b>{_sgn(r['actual'])}</b></td>"
                      f"<td>{_sgn(r['avg5'])}</td><td>{miss:.0f}<span class='missbar{'' if better else ' worse'}' "
                      f"style='width:{6 + 70 * miss / maxmiss:.0f}px'></span></td>"
-                     f"<td class={'win' if better else 'lose'}>{'Model' if better else '5-year average'}</td></tr>")
+                     f"<td>{'<span class=ok>✓</span> Yes' if inr else '<span class=no>✗</span> No'}</td>"
+                     f"<td class={'win' if better else 'lose'}>{'✓ Model' if better else '5-year average'}</td></tr>")
     hold = pb[(pb["week_ending"] >= hold_from)].dropna(subset=["actual"])
     h_err = (hold["pred"] - hold["actual"]).abs()
     h_err5 = (hold["avg5"] - hold["actual"]).abs()
@@ -472,11 +519,133 @@ def build(src=None, dest=None) -> str:
     closer = float((h_err < h_err5).mean() * 100)
     wins = int(sum(abs(r['pred'] - r['actual']) < abs(r['avg5'] - r['actual']) for _, r in rc.iterrows()))
 
+    # ---- last report verdict --------------------------------------------------
+    verdict_html = ""
+    done = pb.dropna(subset=["actual"])
+    live = forecastlog.scored(forecastlog.load(), wf)
+    cons = pd.read_csv(config.DATA / "consensus.csv", parse_dates=["week_ending"]) \
+        if (config.DATA / "consensus.csv").exists() else pd.DataFrame(columns=["week_ending", "consensus_bcf"])
+    if not live.empty:
+        live = live.merge(cons[["week_ending", "consensus_bcf"]], on="week_ending", how="left")
+    if not done.empty:
+        r = done.iloc[-1]
+        locked = None
+        if not live.empty and live["week_ending"].iloc[-1] == r["week_ending"]:
+            locked = live.iloc[-1]
+            r = r.copy()
+            for k in ("pred", "lower", "upper"):
+                r[k] = locked[k]
+        mm, ma = abs(r["pred"] - r["actual"]), abs(r["avg5"] - r["actual"])
+        won, inr = mm < ma, r["lower"] <= r["actual"] <= r["upper"]
+        top = max(mm, ma, 1)
+        head = ("The model was closer than the 5-year average" if won else "The 5-year average was closer this time")
+        verdict_html = f"""<article class="verdict{'' if won else ' lost'}" aria-label="Result of the last report">
+<div class=badge aria-hidden=true>{'✓' if won else '✗'}</div>
+<div><span class=kicker>Last report, week ending {r['week_ending']:%b %-d}</span><h3>{head}</h3>
+{f"<p class=lockline>Forecast locked {pd.Timestamp(locked['logged_at']).tz_convert('America/New_York'):%a %b %-d, %-I:%M %p} ET, before the report</p>" if locked is not None else ""}</div>
+<div class=vs>
+<span>Model missed by</span><div class=bar style="width:{max(3, 100 * mm / top):.0f}%"></div><b>{mm:.0f} Bcf</b>
+<span>5-year average missed by</span><div class="bar a5" style="width:{max(3, 100 * ma / top):.0f}%"></div><b>{ma:.0f} Bcf</b>
+</div>
+<p class=facts><span>Model forecast <b>{_sgn(r['pred'])}</b></span><span>EIA reported <b>{_sgn(r['actual'])}</b></span>
+<span>5-year average <b>{_sgn(r['avg5'])}</b></span>
+<span>{'<span class=ok>✓</span> Inside' if inr else '<span class=no>✗</span> Outside'} the model range ({_sgn(r['lower'])} to {_sgn(r['upper'])})</span></p>
+</article>"""
+
+    # ---- last 52 weeks grid ---------------------------------------------------
+    y52 = done.tail(52)
+    cells = ""
+    for _, r in y52.iterrows():
+        mm, ma = abs(r["pred"] - r["actual"]), abs(r["avg5"] - r["actual"])
+        tip = (f"Week ending {r['week_ending']:%b %-d, %Y}&#10;Model {_sgn(r['pred'])}, EIA {_sgn(r['actual'])}, "
+               f"5-yr avg {_sgn(r['avg5'])}&#10;{'Model' if mm < ma else '5-year average'} closer")
+        cells += (f"<span class='cell{'' if mm < ma else ' l'}' tabindex=0 data-t=\"{tip}\" "
+                  f"aria-label=\"{tip.replace('&#10;', '. ')}\">{'✓' if mm < ma else ''}</span>")
+    y52_wins = int(((y52["pred"] - y52["actual"]).abs() < (y52["avg5"] - y52["actual"]).abs()).sum())
+    y52_in = int(((y52["actual"] >= y52["lower"]) & (y52["actual"] <= y52["upper"])).sum())
+    record_html = (f"""<div class=record><h3>The last {len(y52)} weeks, one square each</h3>
+<p>The model was closer than the 5-year average in <b>{y52_wins} of {len(y52)}</b> weeks, and the reported number landed inside its range in {y52_in}.</p>
+<div class=cells>{cells}</div>
+<div class=cells-axis><span>{y52['week_ending'].iloc[0]:%b %Y}</span><span>{y52['week_ending'].iloc[-1]:%b %Y}</span></div>
+<div class=keys2><span><i></i>Model closer</span><span><i class=l></i>5-year average closer</span></div></div>""" if len(y52) else "")
+
+    # ---- live record: forecasts locked before each report ---------------------
+    live_html = ""
+    if not live.empty:
+        lrows = ""
+        for _, r in live.iloc[::-1].iterrows():
+            c = r.get("consensus_bcf")
+            vs_c = ("–" if pd.isna(c) else
+                    ("<span class=ok>✓</span> Model" if abs(r["pred"] - r["actual"]) < abs(c - r["actual"]) else "Analysts"))
+            lrows += (f"<tr><td>{r['week_ending']:%b %-d, %Y}</td>"
+                      f"<td>{pd.Timestamp(r['logged_at']).tz_convert('America/New_York'):%a %b %-d, %-I:%M %p}</td>"
+                      f"<td><b>{_sgn(r['pred'])}</b></td><td>{'–' if pd.isna(c) else _sgn(c)}</td><td><b>{_sgn(r['actual'])}</b></td>"
+                      f"<td>{_sgn(r['avg5'])}</td>"
+                      f"<td>{'<span class=ok>✓</span> Model' if r['model_closer'] else '5-year average'}</td><td>{vs_c}</td></tr>")
+        n_live, w_live = len(live), int(live["model_closer"].sum())
+        lc = live.dropna(subset=["consensus_bcf"])
+        w_cons = int(((lc["pred"] - lc["actual"]).abs() < (lc["consensus_bcf"] - lc["actual"]).abs()).sum())
+        pending = forecastlog.load()
+        pending = pending[~pending["week_ending"].isin(live["week_ending"])]
+        cons_line = (f" Against the analyst survey it was closer in <b>{w_cons} of {len(lc)}</b> weeks with a published survey."
+                     if len(lc) else "")
+        live_html = f"""<div class=record><h3>Live record: forecasts locked before each report</h3>
+<p>Every forecast below was published and saved before EIA released the number; the time it was locked is recorded in the
+<a href="{REPO_URL}/commits/main/data/forecast_log.csv">public commit history</a>. Since {live['week_ending'].min():%B %-d, %Y}
+the model was closer than the 5-year average in <b>{w_live} of {n_live}</b> reports.{cons_line}
+This record is still short: a few weeks prove little either way.</p>
+<div class=tablewrap><table><thead><tr><th>Week ending</th><th>Locked (ET)</th><th>Model</th><th>Analyst survey</th><th>EIA reported</th>
+<th>5-year average</th><th>Closer than 5-yr avg</th><th>Closer than analysts</th></tr></thead><tbody>{lrows}</tbody></table></div>
+{f"<p class=pending>{len(pending)} more forecast{'s' if len(pending) != 1 else ''} locked and waiting for EIA.</p>" if len(pending) else ""}</div>"""
+
+    # ---- money ----------------------------------------------------------------
+    money_html = ""
+    vf = src / "value.json"
+    if vf.exists():
+        v = json.loads(vf.read_text())
+        data["money"] = v["cum"]
+        luck = v["t_stat"] is not None and abs(v["t_stat"]) < 2
+        if v["total_pnl"] > 0 and not luck:
+            verdict = "Trading on the forecast would have made money, more than luck would explain."
+        elif v["total_pnl"] > 0:
+            verdict = "Trading on the forecast would have made a little money, but no more than luck would explain."
+        else:
+            verdict = "Not on its own. Trading on the forecast would have lost money."
+        v18 = v.get("all_since_2018", {})
+        money_html = f"""<section>
+<span class=kicker>Economic value</span>
+<h2>Does the forecast make money?</h2>
+<p class=money-verdict>{verdict}</p>
+<p class=sub>The test: the day before each report, buy one Henry Hub gas futures contract if the model expects less gas than the
+5-year average (supply tighter than normal), or sell one if it expects more, then close at the report-day settlement.
+{v['reports']} reports from {pd.Timestamp(v['from']):%B %Y} to {pd.Timestamp(v['to']):%B %Y}, all weeks the model never saw while being built.
+Prices stop in April 2024, when EIA stopped publishing them.</p>
+<div class=scores>
+<div class=score><span class=kicker>Trading result</span><div class=v>{'−' if v['total_pnl'] < 0 else '+'}${abs(v['total_pnl']):,.0f}</div><div class=l>per contract over {v['trades']} reports, before trading costs</div></div>
+<div class=score><span class=kicker>Trades that paid</span><div class=v>{v['hit_rate_pct']:.0f}%</div><div class=l>a coin flip would be about 50%</div></div>
+<div class=score><span class=kicker>Report-day move</span><div class=v>{v['report_day_move_cents']:.0f}¢</div><div class=l>average daily price move on report days, vs {v['ordinary_day_move_cents']:.0f}¢ on other days</div></div>
+</div>
+<div class=chart><h3>Running total, one contract per report</h3><p>Dollars per contract, before trading costs. A line that stays near zero means no edge.</p>
+<div class=plot id=c-money></div></div>
+<div class=findings>
+<div><h3>Why it doesn't pay</h3><p>Traders already watch the same weather. Their expectation for the report is the analyst survey,
+not the 5-year average, so beating the 5-year average doesn't mean beating them. Over the full period since 2018
+({v18.get('reports', '–')} reports) the result is the same: {'−' if v18.get('total_pnl', 0) < 0 else '+'}${abs(v18.get('total_pnl', 0)):,.0f} per contract.</p></div>
+<div><h3>What would show real value</h3><p>Beating the analyst survey, not the 5-year average, and measuring the price
+reaction in the minutes after 10:30 a.m. rather than over a whole day. Daily prices bury the report's effect in everything else that moved gas that day.</p></div>
+<div><h3>Where the forecast is still useful</h3><p>As a free, transparent check on the week's number for people who plan around storage,
+such as utilities buying winter supply, and as a base for adding the data that drives the surprises: LNG exports, production and power demand.</p></div>
+</div>
+</section>"""
+
     # ---- method table ---------------------------------------------------------
     plain = {"5-year average": "Standard guess (5-year average)",
              "Weather-adjusted 5-yr avg": "5-year average, adjusted for weather",
              "Gradient boosting": "Gradient-boosted trees", "Ridge regression": "Ridge regression",
-             "Same week last year": "Same week last year", "Last week's change": "Same as last week"}
+             "Same week last year": "Same week last year", "Last week's change": "Same as last week",
+             "Ridge, customer-weighted weather": "Ridge, weather weighted by gas customers",
+             "Ridge + supply data": "Ridge plus LNG exports and production",
+             "Regional model": "Five regional models, added up"}
     plain[best] = f"This model ({best.lower()})"
     rows = "".join(
         f"<tr{' class=best' if name == best else ''}><td>{html.escape(plain.get(name, name))}</td>"
@@ -522,6 +691,7 @@ from the weather before the report, using only what was known that morning.</p>
 
 {call_html}
 {next_html}
+{verdict_html}
 
 <section>
 <span class=kicker>Track record</span>
@@ -534,10 +704,13 @@ so none of these weeks were used to build it, and every forecast used only data 
 <div class=score><span class=kicker>Closer than baseline</span><div class=v>{closer:.0f}%</div><div class=l>of weeks the model beat the 5-year average</div></div>
 <div class=score><span class=kicker>Direction right</span><div class=v>{b['surprise direction right (%)']:.0f}%</div><div class=l>called whether the report would land above or below the 5-year average</div></div>
 </div>
+{live_html}
+<h3 class=minor>Backtest: every week since {hold_from:%Y}</h3>
+{record_html}
 <h3 class=minor>Last eight reports</h3>
 <p class=sub>The model was closer than the 5-year average in {wins} of them. Positive numbers mean gas went into storage; negative, out.</p>
 <div class=tablewrap><table><thead><tr><th>Week ending</th><th>Model forecast</th><th>EIA reported</th><th>5-year average</th>
-<th>Model's miss (Bcf)</th><th>Closer</th></tr></thead><tbody>{rec_rows}</tbody></table></div>
+<th>Model's miss (Bcf)</th><th>Inside model range</th><th>Closer</th></tr></thead><tbody>{rec_rows}</tbody></table></div>
 <div class=chart style="margin-top:18px"><h3>Forecast against actual, last two years</h3>
 <div class=legend><span><i style="border-color:var(--flame)"></i>Model forecast</span><span><i class=band style="background:var(--flame-soft)"></i>Model range (80%)</span>
 <span><i class=dot style="background:var(--ink)"></i>EIA reported</span><span><i style="border-color:var(--heat);border-top-style:dashed"></i>5-year average</span></div>
@@ -546,6 +719,8 @@ so none of these weeks were used to build it, and every forecast used only data 
 <div class=legend><span><i style="border-color:var(--flame)"></i>Model</span><span><i style="border-color:var(--heat)"></i>5-year average</span></div>
 <div class=plot id=c-err></div></div>
 </section>
+
+{money_html}
 
 <section>
 <h2>Where storage stands</h2>
@@ -567,7 +742,7 @@ It fills from April to October and drains through the winter.</p>
 the gas-heated North-East and Midwest in winter and Texas, the South and California in summer.</p></li>
 <li><h3>Start from the standard guess</h3><p>The average change for the same week over the past five years, the number
 every storage report is compared with.</p></li>
-<li><h3>Adjust for the weather</h3><p>A ridge regression learns how far colder or hotter than normal weather pushes storage
+<li><h3>Adjust for the weather</h3><p>A statistical model ({html.escape(plain.get(best, best).replace('This model (', '').rstrip(')'))}) learns how far colder or hotter than normal weather pushes storage
 away from that average, along with last week's surprise.</p></li>
 <li><h3>Test it the hard way</h3><p>Every past week is predicted using only earlier weeks, as if it were that Thursday
 morning, then scored against what EIA actually reported.</p></li>

@@ -24,6 +24,9 @@ FEATURES = ["hdd", "cdd", "hdd_dev", "cdd_dev", "avg5", "last_year", "chg_lag1",
             "dev_lag2",                      # surprise two weeks ago
             "hdd_x_season", "cdd_x_season"]  # weather surprises matter differently by time of year
 
+# Used by the newer candidate models only, so the original models stay comparable:
+FEATURES_PLUS = FEATURES + ["holiday_minor"]  # July 4, Memorial Day and Labor Day weeks
+
 
 def same_week_years_ago(df: pd.DataFrame, col: str, k: int) -> pd.Series:
     """Value of `col` in the week k years earlier (nearest Friday within 3 days)."""
@@ -53,6 +56,27 @@ def holiday_week(week_ending: pd.Series) -> pd.Series:
     return pd.Series(out, index=week_ending.index)
 
 
+def minor_holiday_week(week_ending: pd.Series) -> pd.Series:
+    """Weeks with a summer federal holiday on a weekday (Memorial Day, July 4, Labor Day):
+    lower industrial and commercial demand, a slightly bigger injection."""
+    out = []
+    for e in week_ending:
+        days = pd.date_range(e - pd.Timedelta(days=6), e)
+        memorial = any(d.month == 5 and d.weekday() == 0 and d.day >= 25 for d in days)
+        july4 = any(d.month == 7 and d.day == 4 and d.weekday() < 5 for d in days)
+        labor = any(d.month == 9 and d.weekday() == 0 and d.day <= 7 for d in days)
+        out.append(int(memorial or july4 or labor))
+    return pd.Series(out, index=week_ending.index)
+
+
+def add_supply(df: pd.DataFrame, monthly: pd.DataFrame | None) -> pd.DataFrame:
+    """Adds the lagged monthly supply features (see supply.py), if there is supply data."""
+    if monthly is None or monthly.empty:
+        return df
+    from .supply import weekly_features
+    return pd.concat([df, weekly_features(df["week_ending"], monthly)], axis=1)
+
+
 def build(storage: pd.DataFrame, weekly_weather: pd.DataFrame) -> pd.DataFrame:
     s = add_changes(storage)
     grid = pd.DataFrame({"week_ending": pd.date_range(
@@ -80,6 +104,7 @@ def build(storage: pd.DataFrame, weekly_weather: pd.DataFrame) -> pd.DataFrame:
     df["doy_sin"] = np.sin(2 * np.pi * doy / 365.25)
     df["doy_cos"] = np.cos(2 * np.pi * doy / 365.25)
     df["holiday"] = holiday_week(df["week_ending"])
+    df["holiday_minor"] = minor_holiday_week(df["week_ending"])
     df["trend"] = (df["week_ending"] - pd.Timestamp("2010-01-01")).dt.days / 365.25
     df["hdd_lag1"] = df["hdd"].shift(1)
     df["cdd_lag1"] = df["cdd"].shift(1)

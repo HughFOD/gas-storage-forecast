@@ -53,7 +53,7 @@ def consensus_compare(pred: pd.DataFrame, best: str) -> pd.DataFrame | None:
     f = config.DATA / "consensus.csv"
     if not f.exists():
         return None
-    c = pd.read_csv(f, parse_dates=["week_ending"]).dropna()
+    c = pd.read_csv(f, parse_dates=["week_ending"]).dropna(subset=["consensus_bcf"])
     if c.empty:
         return None
     g = pred[pred["model"] == best].merge(c, on="week_ending")

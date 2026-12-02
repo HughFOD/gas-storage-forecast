@@ -113,3 +113,28 @@ def add_changes(df: pd.DataFrame) -> pd.DataFrame:
     df["change_bcf"] = df["storage_bcf"].diff()
     df.loc[gap != 7, "change_bcf"] = np.nan  # don't difference across a missing week
     return df
+
+
+def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
+    """Working gas by EIA storage region: week_ending plus one column per region (Bcf).
+    Optional: returns the cached copy, or None, if the download fails."""
+    import requests
+
+    cache = config.RAW / "storage_regional.csv"
+    if cache.exists() and not refresh:
+        return pd.read_csv(cache, parse_dates=["week_ending"])
+    try:
+        parts = []
+        for region, (code, _) in config.REGIONS.items():
+            r = requests.get(config.REGION_XLS.format(code=code), timeout=60,
+                             headers={"User-Agent": "gas-storage-nowcast (student project)"})
+            r.raise_for_status()
+            parts.append(parse_xls(r.content).set_index("week_ending")["storage_bcf"].rename(region))
+        df = pd.concat(parts, axis=1).dropna().reset_index()
+        df = df[df["week_ending"] >= config.STORAGE_START]
+        df.to_csv(cache, index=False)
+        print(f"  Downloaded EIA regional storage: {len(df)} weeks")
+        return df
+    except Exception as e:  # noqa: BLE001 - the regional model is optional
+        print(f"  !! Couldn't download regional storage ({e}); skipping the regional model.")
+        return pd.read_csv(cache, parse_dates=["week_ending"]) if cache.exists() else None

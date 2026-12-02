@@ -97,10 +97,16 @@ def week_ending(dates: pd.Series) -> pd.Series:
     return d + pd.to_timedelta((4 - d.dt.weekday) % 7, unit="D")
 
 
-def weekly_degree_days(daily: pd.DataFrame) -> pd.DataFrame:
+def weekly_degree_days(daily: pd.DataFrame, weights: dict | None = None) -> pd.DataFrame:
     """One row per week: weighted HDD and CDD (sums over the 7 days), number of
-    complete days, and how many of the days came from the forecast."""
-    w = pd.DataFrame(config.CITIES, index=["lat", "lon", "hdd_w", "cdd_w"]).T
+    complete days, and how many of the days came from the forecast.
+
+    weights: {city: (heating weight, cooling weight)}; defaults to the hand-set
+    weights in config.CITIES. Only cities with a weight are needed each day."""
+    if weights is None:
+        weights = {k: (v[2], v[3]) for k, v in config.CITIES.items()}
+    w = pd.DataFrame(weights, index=["hdd_w", "cdd_w"]).T
+    w = w[(w["hdd_w"] > 0) | (w["cdd_w"] > 0)]
     w["hdd_w"] /= w["hdd_w"].sum()
     w["cdd_w"] /= w["cdd_w"].sum()
     d = daily.merge(w[["hdd_w", "cdd_w"]], left_on="city", right_index=True)
@@ -109,9 +115,23 @@ def weekly_degree_days(daily: pd.DataFrame) -> pd.DataFrame:
     d["fc"] = (d["source"] == "forecast").astype(float)
     per_day = d.groupby("date").agg(hdd=("hdd", "sum"), cdd=("cdd", "sum"),
                                     n_cities=("city", "nunique"), fc=("fc", "max"))
-    per_day = per_day[per_day["n_cities"] == len(config.CITIES)].reset_index()
+    per_day = per_day[per_day["n_cities"] == len(w)].reset_index()
     per_day["week_ending"] = week_ending(per_day["date"])
     wk = per_day.groupby("week_ending").agg(hdd=("hdd", "sum"), cdd=("cdd", "sum"),
                                             days=("date", "count"),
                                             forecast_days=("fc", "sum")).reset_index()
     return wk[wk["days"] == 7].drop(columns="days").reset_index(drop=True)
+
+
+def weather_sets(daily: pd.DataFrame) -> dict:
+    """Weekly degree days under each weighting: 'base' (hand-set), 'cust' (customer and
+    power-burn weighted, all regions) and one per EIA storage region. A weighting whose
+    cities are missing from the data is left out."""
+    out = {"base": weekly_degree_days(daily)}
+    have = set(daily["city"].unique())
+    cw = config.city_weights()
+    if set(cw) <= have:
+        out["cust"] = weekly_degree_days(daily, cw)
+        for region, (_, states) in config.REGIONS.items():
+            out[region] = weekly_degree_days(daily, config.city_weights(states))
+    return out
