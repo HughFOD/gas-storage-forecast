@@ -3,7 +3,7 @@
   "cust",
   "regions"
  ],
- "regional storage weeks": 853,
+ "regional storage weeks": 882,
  "regional spans": {
   "East": [
    882,
@@ -29,7 +29,12 @@
    853,
    "2010-01-01",
    "2026-05-01"
-  ]
+  ],
+  "Pacific check": {
+   "weeks compared": 853,
+   "largest difference (Bcf)": 2.0,
+   "weeks filled": 29
+  }
  },
  "supply months": 357,
  "daily weather cities": [
@@ -56,225 +61,22 @@
   "Washington"
  ],
  "region frames": {
-  "East": 852,
-  "Midwest": 852,
-  "South Central": 852,
-  "Mountain": 852,
-  "Pacific": 852
+  "East": 881,
+  "Midwest": 881,
+  "South Central": 881,
+  "Mountain": 881,
+  "Pacific": 881
  },
  "regional gaps": {
   "weeks missing from the regional table": [],
   "unusable weeks": {
-   "2026-05-08": [
-    "change_bcf"
-   ],
-   "2026-05-15": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "change_bcf"
-   ],
-   "2026-05-22": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-05-29": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-06-05": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-06-12": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-06-19": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-06-26": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-07-03": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-07-10": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-07-17": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-07-24": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-07-31": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-08-07": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-08-14": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-08-21": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-08-28": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-09-04": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-09-11": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-09-18": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-09-25": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-10-02": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-10-09": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-10-16": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-10-23": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-10-30": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-11-06": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-11-13": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
-   "2026-11-20": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
-    "change_bcf"
-   ],
    "2026-11-27": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "dev_lag2",
     "change_bcf"
    ],
    "2026-12-04": [
     "chg_lag1",
     "dev_lag1",
     "surplus_lag1",
-    "dev_lag2",
     "change_bcf"
    ]
   }
@@ -302,12 +104,11 @@
   },
   "Regional model": {
    "test weeks": 464,
-   "East": 435,
-   "Midwest": 435,
-   "South Central": 435,
-   "Mountain": 435,
-   "Pacific": 435,
-   "dropped": true
+   "East": 464,
+   "Midwest": 464,
+   "South Central": 464,
+   "Mountain": 464,
+   "Pacific": 464
   }
  }
 }
