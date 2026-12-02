@@ -50,6 +50,16 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
     print(f"    {df['change_bcf'].notna().sum()} storage weeks, latest {last_week:%Y-%m-%d}")
 
     print("3/5 Walk-forward test (each week predicted using only earlier data) ...")
+    if "regions" in frames:  # which test weeks the regional model can't use, and why
+        from gasstore.features import FEATURES_PLUS
+        e = frames["regions"]["East"]
+        e = e[e["week_ending"] >= config.TEST_START]
+        bad = e[~(e[FEATURES_PLUS].notna().all(axis=1) & e["change_bcf"].notna())]
+        nat = set(df.loc[df["week_ending"] >= config.TEST_START, "week_ending"])
+        notes["regional gaps"] = {
+            "weeks missing from the regional table": sorted(f"{w:%Y-%m-%d}" for w in nat - set(e["week_ending"]))[:40],
+            "unusable weeks": {f"{r['week_ending']:%Y-%m-%d}": [c for c in FEATURES_PLUS + ["change_bcf"] if pd.isna(r[c])]
+                               for _, r in bad.head(40).iterrows()}}
     pred = models.walk_forward(df, frames=frames)
     notes["models"] = models.NOTES
     (out / "run_notes.json").write_text(json.dumps(notes, indent=1, default=str))
