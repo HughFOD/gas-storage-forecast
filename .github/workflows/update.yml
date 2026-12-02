@@ -3,8 +3,6 @@ name: Daily nowcast update
 # Every day after EIA's 10:30 ET storage report: download the latest storage numbers and
 # weather, rerun the walk-forward test and the nowcast, rebuild the website and publish it.
 on:
-  push:
-    branches: [model-upgrades]   # TEMPORARY: test run on real data; removed before merging
   schedule:
     - cron: "7 16 * * *"      # 16:07 UTC = 12:07 PM New York time in summer, 11:07 AM in winter
   workflow_dispatch:           # also lets you run it by hand from the Actions tab

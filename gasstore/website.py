@@ -67,9 +67,9 @@ color:var(--flame);background:var(--flame-soft);padding:4px 10px;border-radius:9
 .figline{display:flex;align-items:baseline;gap:12px}
 .call .fig{font-family:var(--display);font-weight:700;font-size:clamp(5.4rem,15vw,9.5rem);line-height:.82;
 color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
-.call .fig.out{color:var(--heat)}
+
 .call .unit{font-family:var(--display);font-size:2rem;font-weight:600;color:var(--flame);opacity:.85}
-.call .unit.out{color:var(--heat)}
+
 .call .what{font-size:1.1rem;color:var(--ink);margin:12px 0 0}
 .side{display:grid;gap:14px;min-width:220px;padding-left:28px;border-left:1px solid var(--line)}
 .side .kicker{display:block;margin-bottom:2px}
@@ -210,7 +210,7 @@ function drawScale() {
   const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img",
     "aria-label": `Model range ${sgn(n.lower)} to ${sgn(n.upper)} Bcf, forecast ${sgn(n.pred)}, 5-year average ${sgn(n.avg5)}`}, host);
   const y = 44, out = n.pred < 0;
-  const flame = css(out ? "--heat" : "--flame"), soft = css(out ? "--heat-soft" : "--flame-soft");
+  const flame = css("--flame"), soft = css("--flame-soft");  // the forecast is always blue; orange is the 5-year average
   const txt = (X, Y, t, st, anchor) => { const e = el("text", {x: X, y: Y, "text-anchor": anchor || "middle", style: st}, s); e.textContent = t; return e; };
   // axis
   el("line", {x1: pad, x2: W - pad, y1: y, y2: y, stroke: css("--line"), "stroke-width": 2, "stroke-linecap": "round"}, s);
@@ -589,11 +589,15 @@ def build(src=None, dest=None) -> str:
         pending = pending[~pending["week_ending"].isin(live["week_ending"])]
         cons_line = (f" Against the analyst survey it was closer in <b>{w_cons} of {len(lc)}</b> weeks with a published survey."
                      if len(lc) else "")
+        used = list(dict.fromkeys(forecastlog.load()["model"]))
+        model_note = ("" if len(used) < 2 else
+                      f" The published model changed from {html.escape(used[-2].lower())} to {html.escape(used[-1].lower())} "
+                      f"when newer candidates were added; earlier rows show the model in use at the time.")
         live_html = f"""<div class=record><h3>Live record: forecasts locked before each report</h3>
 <p>Every forecast below was published and saved before EIA released the number; the time it was locked is recorded in the
 <a href="{REPO_URL}/commits/main/data/forecast_log.csv">public commit history</a>. Since {live['week_ending'].min():%B %-d, %Y}
 the model was closer than the 5-year average in <b>{w_live} of {n_live}</b> reports.{cons_line}
-This record is still short: a few weeks prove little either way.</p>
+This record is still short: a few weeks prove little either way.{model_note}</p>
 <div class=tablewrap><table><thead><tr><th>Week ending</th><th>Locked (ET)</th><th>Model</th><th>Analyst survey</th><th>EIA reported</th>
 <th>5-year average</th><th>Closer than 5-yr avg</th><th>Closer than analysts</th></tr></thead><tbody>{lrows}</tbody></table></div>
 {f"<p class=pending>{len(pending)} more forecast{'s' if len(pending) != 1 else ''} locked and waiting for EIA.</p>" if len(pending) else ""}</div>"""
