@@ -65,6 +65,8 @@ REGIONS = {
     "Pacific": ("R35", ["CA", "OR", "WA"]),
 }
 REGION_XLS = "https://www.eia.gov/dnav/ng/hist_xls/NW2_EPG0_SWO_{code}_BCFw.xls"
+# EIA's history web pages; in late 2026 the .xls files above stopped updating in May.
+REGION_HTM = "https://www.eia.gov/dnav/ng/hist/nw2_epg0_swo_{code}_bcfw.htm"
 
 # Each state's weather comes from the nearest city (or a split between two). Hand-set.
 STATE_CITY = {

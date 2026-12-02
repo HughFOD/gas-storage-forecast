@@ -115,6 +115,28 @@ def add_changes(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def parse_hist_htm(text: str) -> pd.DataFrame:
+    """Parse an EIA weekly history page (dnav/ng/hist/...w.htm): one table row per month,
+    labelled like '2026-Nov', then (MM/DD, value) pairs for each week."""
+    import re
+
+    rows = []
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", text, flags=re.S | re.I):
+        cells = [re.sub(r"<[^>]+>|&nbsp;", " ", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, flags=re.S | re.I)]
+        m = re.match(r"(\d{4})-([A-Z][a-z]{2})$", cells[0]) if cells else None
+        if not m:
+            continue
+        year, month = int(m.group(1)), pd.Timestamp(f"1 {m.group(2)} 2000").month
+        for date, val in zip(cells[1::2], cells[2::2]):
+            dm = re.match(r"(\d{2})/(\d{2})$", date)
+            if not dm or not val.replace(",", "").strip():
+                continue
+            mo, dy = int(dm.group(1)), int(dm.group(2))
+            yr = year + 1 if mo < month else year  # a January date listed under December
+            rows.append({"week_ending": pd.Timestamp(yr, mo, dy), "storage_bcf": float(val.replace(",", ""))})
+    return _tidy(pd.DataFrame(rows, columns=["week_ending", "storage_bcf"]))
+
+
 def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
     """Working gas by EIA storage region: week_ending plus one column per region (Bcf).
     Optional: returns the cached copy, or None, if the download fails."""
@@ -125,11 +147,16 @@ def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
         return pd.read_csv(cache, parse_dates=["week_ending"])
     try:
         parts = []
+        ua = {"User-Agent": "gas-storage-nowcast (student project)"}
         for region, (code, _) in config.REGIONS.items():
-            r = requests.get(config.REGION_XLS.format(code=code), timeout=60,
-                             headers={"User-Agent": "gas-storage-nowcast (student project)"})
+            r = requests.get(config.REGION_HTM.format(code=code.lower()), timeout=60, headers=ua)
             r.raise_for_status()
-            parts.append(parse_xls(r.content).set_index("week_ending")["storage_bcf"].rename(region))
+            s = parse_hist_htm(r.text)
+            if s.empty:  # page layout changed: fall back to the spreadsheet
+                r = requests.get(config.REGION_XLS.format(code=code), timeout=60, headers=ua)
+                r.raise_for_status()
+                s = parse_xls(r.content)
+            parts.append(s.set_index("week_ending")["storage_bcf"].rename(region))
         df = pd.concat(parts, axis=1).dropna().reset_index()
         df = df[df["week_ending"] >= config.STORAGE_START]
         df.to_csv(cache, index=False)
