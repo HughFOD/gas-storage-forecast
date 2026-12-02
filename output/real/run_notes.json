@@ -4,6 +4,33 @@
   "regions"
  ],
  "regional storage weeks": 853,
+ "regional spans": {
+  "East": [
+   882,
+   "2010-01-01",
+   "2026-11-20"
+  ],
+  "Midwest": [
+   882,
+   "2010-01-01",
+   "2026-11-20"
+  ],
+  "South Central": [
+   882,
+   "2010-01-01",
+   "2026-11-20"
+  ],
+  "Mountain": [
+   882,
+   "2010-01-01",
+   "2026-11-20"
+  ],
+  "Pacific": [
+   853,
+   "2010-01-01",
+   "2026-05-01"
+  ]
+ },
  "supply months": 357,
  "daily weather cities": [
   "Atlanta",
