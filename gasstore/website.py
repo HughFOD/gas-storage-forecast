@@ -678,6 +678,7 @@ such as utilities buying winter supply, and as a base for adding the data that d
 <title>Natural gas storage forecast | Hugh O'Donnell</title>
 <meta name=description content="A weather-driven prediction of the weekly EIA natural gas storage report, with its full track record.">
 <meta property="og:title" content="Natural gas storage forecast"><meta property="og:description" content="This week: {_sgn(data['now']['pred']) + ' Bcf' if 'now' in data else 'weekly EIA storage predictions'}. Track record since 2018.">
+<meta property="og:image" content="https://hughod.com/gas-storage-forecast/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://hughod.com/gas-storage-forecast/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin>
 <link rel=stylesheet href="{FONTS}">
 <link rel=canonical href="https://hughod.com/gas-storage-forecast/">
