@@ -3,38 +3,33 @@
   "cust",
   "regions"
  ],
- "regional storage weeks": 882,
+ "regional storage weeks": 883,
  "regional spans": {
   "East": [
-   882,
+   883,
    "2010-01-01",
-   "2026-11-20"
+   "2026-11-27"
   ],
   "Midwest": [
-   882,
+   883,
    "2010-01-01",
-   "2026-11-20"
+   "2026-11-27"
   ],
   "South Central": [
-   882,
+   883,
    "2010-01-01",
-   "2026-11-20"
+   "2026-11-27"
   ],
   "Mountain": [
-   882,
+   883,
    "2010-01-01",
-   "2026-11-20"
+   "2026-11-27"
   ],
   "Pacific": [
-   853,
+   883,
    "2010-01-01",
-   "2026-05-01"
-  ],
-  "Pacific check": {
-   "weeks compared": 853,
-   "largest difference (Bcf)": 2.0,
-   "weeks filled": 29
-  }
+   "2026-11-27"
+  ]
  },
  "supply months": 357,
  "daily weather cities": [
@@ -61,54 +56,48 @@
   "Washington"
  ],
  "region frames": {
-  "East": 881,
-  "Midwest": 881,
-  "South Central": 881,
-  "Mountain": 881,
-  "Pacific": 881
+  "East": 882,
+  "Midwest": 882,
+  "South Central": 882,
+  "Mountain": 882,
+  "Pacific": 882
  },
  "regional gaps": {
   "weeks missing from the regional table": [],
   "unusable weeks": {
-   "2026-11-27": [
-    "change_bcf"
-   ],
    "2026-12-04": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
     "change_bcf"
    ]
   }
  },
  "models": {
   "Weather-adjusted 5-yr avg": {
-   "test weeks": 464,
-   "national": 464
+   "test weeks": 465,
+   "national": 465
   },
   "Ridge regression": {
-   "test weeks": 464,
-   "national": 464
+   "test weeks": 465,
+   "national": 465
   },
   "Gradient boosting": {
-   "test weeks": 464,
-   "national": 464
+   "test weeks": 465,
+   "national": 465
   },
   "Ridge, customer-weighted weather": {
-   "test weeks": 464,
-   "national": 464
+   "test weeks": 465,
+   "national": 465
   },
   "Ridge + supply data": {
-   "test weeks": 464,
-   "national": 464
+   "test weeks": 465,
+   "national": 465
   },
   "Regional model": {
-   "test weeks": 464,
-   "East": 464,
-   "Midwest": 464,
-   "South Central": 464,
-   "Mountain": 464,
-   "Pacific": 464
+   "test weeks": 465,
+   "East": 465,
+   "Midwest": 465,
+   "South Central": 465,
+   "Mountain": 465,
+   "Pacific": 465
   }
  }
 }
