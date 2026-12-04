@@ -538,6 +538,8 @@ def build(src=None, dest=None) -> str:
         mm, ma = abs(r["pred"] - r["actual"]), abs(r["avg5"] - r["actual"])
         won, inr = mm < ma, r["lower"] <= r["actual"] <= r["upper"]
         top = max(mm, ma, 1)
+        # One decimal when the result sits within a rounding step of the range's edge.
+        dp = 1 if min(abs(r["actual"] - r["lower"]), abs(r["actual"] - r["upper"])) < 1 else 0
         head = ("The model was closer than the 5-year average" if won else "The 5-year average was closer this time")
         verdict_html = f"""<article class="verdict{'' if won else ' lost'}" aria-label="Result of the last report">
 <div class=badge aria-hidden=true>{'✓' if won else '✗'}</div>
@@ -549,7 +551,7 @@ def build(src=None, dest=None) -> str:
 </div>
 <p class=facts><span>Model forecast <b>{_sgn(r['pred'])}</b></span><span>EIA reported <b>{_sgn(r['actual'])}</b></span>
 <span>5-year average <b>{_sgn(r['avg5'])}</b></span>
-<span>{'<span class=ok>✓</span> Inside' if inr else '<span class=no>✗</span> Outside'} the model range ({_sgn(r['lower'])} to {_sgn(r['upper'])})</span></p>
+<span>{'<span class=ok>✓</span> Inside' if inr else '<span class=no>✗</span> Outside'} the model range ({_sgn(r['lower'], dp)} to {_sgn(r['upper'], dp)})</span></p>
 </article>"""
 
     # ---- last 52 weeks grid ---------------------------------------------------
