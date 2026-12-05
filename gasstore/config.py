@@ -140,4 +140,6 @@ TEST_START = "2018-01-01"      # walk-forward evaluation starts here
 HOLDOUT_START = "2022-01-01"   # model choices were made on 2018-2021 only; 2022 on is the untouched test
 DRIFT_YEARS = 3                # the weather-adjusted model only learns from recent years
 INTERVAL = 0.80                # prediction interval coverage target
+INTERVAL_YEARS = 3             # ranges use the model's errors in the same season over this many years
+INTERVAL_SCALE = 1.06          # widening chosen on 2018-2021 so 80% of real numbers land inside
 RANDOM_SEED = 0

@@ -67,10 +67,24 @@ def test_walk_forward_never_trains_on_the_future(data, monkeypatch):
 
 def test_intervals_use_only_past_errors():
     p = pd.DataFrame({"week_ending": pd.date_range("2020-01-03", periods=60, freq="W-FRI"),
-                      "model": "m", "pred": 0.0, "actual": 1.0})
+                      "model": "m", "pred": 0.0, "actual": 1.0, "season": "withdrawal"})
     p.loc[59, "actual"] = 1000.0  # a huge miss in the last week
     out = models.add_intervals(p)
     assert out.loc[59, "upper"] == pytest.approx(1.0)  # its own miss isn't used
+
+
+def test_ranges_follow_the_season():
+    """Winter misses are bigger, so winter ranges must come from winter errors only."""
+    import numpy as np
+    weeks = pd.date_range("2019-01-04", periods=200, freq="W-FRI")
+    winter = weeks.month.isin([11, 12, 1, 2, 3])
+    rng = np.random.default_rng(0)
+    err = np.where(winter, rng.normal(0, 30, len(weeks)), rng.normal(0, 8, len(weeks)))
+    p = pd.DataFrame({"week_ending": weeks, "model": "m", "pred": 0.0, "actual": err,
+                      "season": np.where(winter, "withdrawal", "injection")})
+    out = models.add_intervals(p).dropna(subset=["lower"])
+    width = (out["upper"] - out["lower"]).groupby(out["season"]).mean()
+    assert width["withdrawal"] > 2.5 * width["injection"]
 
 
 def test_parse_eia_workbook():

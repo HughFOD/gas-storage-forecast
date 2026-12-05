@@ -171,16 +171,37 @@ def walk_forward(df: pd.DataFrame, test_start: str | None = None, frames: dict |
     return add_intervals(out)
 
 
-def add_intervals(pred: pd.DataFrame, window: int = 52, min_hist: int = 26) -> pd.DataFrame:
-    """80% range for each week from that model's own errors over the previous
-    52 weeks (only errors already known at the time)."""
+def _range(errors: pd.Series) -> tuple[float, float]:
+    """Offsets for the 80% range from a set of past errors (actual minus forecast),
+    widened about its centre by config.INTERVAL_SCALE."""
     lo_q, hi_q = (1 - config.INTERVAL) / 2, 1 - (1 - config.INTERVAL) / 2
+    lo, hi = errors.quantile(lo_q), errors.quantile(hi_q)
+    c = (lo + hi) / 2
+    return c + (lo - c) * config.INTERVAL_SCALE, c + (hi - c) * config.INTERVAL_SCALE
+
+
+def _season_errors(g: pd.DataFrame, t, season) -> pd.Series:
+    """The model's errors for weeks before t, in the same season (injection or
+    withdrawal), over the previous INTERVAL_YEARS years. Winter errors are much larger
+    than summer ones, so mixing them made winter ranges too narrow."""
+    m = ((g["week_ending"] < t) & (g["season"] == season)
+         & (g["week_ending"] > t - pd.DateOffset(years=config.INTERVAL_YEARS)) & g["actual"].notna())
+    return g.loc[m, "actual"] - g.loc[m, "pred"]
+
+
+def add_intervals(pred: pd.DataFrame, min_hist: int = 26) -> pd.DataFrame:
+    """80% range for each week from that model's own past errors in the same season
+    (only errors already known at the time). Chosen and scaled on 2018-2021."""
     out = []
     for _, g in pred.sort_values("week_ending").groupby("model", sort=False):
-        err = (g["actual"] - g["pred"]).shift(1)  # this week's error is not known yet
-        roll = err.rolling(window, min_periods=min_hist)
-        g = g.assign(lower=g["pred"] + roll.quantile(lo_q), upper=g["pred"] + roll.quantile(hi_q))
-        out.append(g)
+        g = g.copy()
+        lo, hi = [], []
+        for _, r in g.iterrows():
+            e = _season_errors(g, r["week_ending"], r["season"])
+            a, b = _range(e) if len(e) >= min_hist else (np.nan, np.nan)
+            lo.append(r["pred"] + a)
+            hi.append(r["pred"] + b)
+        out.append(g.assign(lower=lo, upper=hi))
     return pd.concat(out, ignore_index=True)
 
 
@@ -222,21 +243,20 @@ def nowcast(df: pd.DataFrame, history: pd.DataFrame, frames: dict | None = None)
     if target.empty:
         return pd.DataFrame()
     weeks = list(target["week_ending"])
-    lo_q, hi_q = (1 - config.INTERVAL) / 2, 1 - (1 - config.INTERVAL) / 2
     out = []
     for M in MODELS:
         fs = _frames_for(M, frames)
         if fs is None or M.name not in set(history["model"]):
             continue
         parts = [_nowcast_one(M, f, weeks) for f in fs.values()]
-        h = history[history["model"] == M.name].sort_values("week_ending").tail(52)
-        err = h["actual"] - h["pred"]
+        h = history[history["model"] == M.name].sort_values("week_ending")
         for t in weeks:
             if not all(t in p for p in parts):
                 break
             p = sum(pp[t] for pp in parts)
             r = target[target["week_ending"] == t].iloc[0]
+            a, b = _range(_season_errors(h, t, r["season"]))
             out.append({"week_ending": t, "model": M.name, "pred": p,
-                        "lower": p + err.quantile(lo_q), "upper": p + err.quantile(hi_q),
+                        "lower": p + a, "upper": p + b,
                         "avg5": r["avg5"], "forecast_days": r["forecast_days"]})
     return pd.DataFrame(out)
