@@ -67,6 +67,12 @@
   "unusable weeks": {
    "2026-12-04": [
     "change_bcf"
+   ],
+   "2026-12-11": [
+    "chg_lag1",
+    "dev_lag1",
+    "surplus_lag1",
+    "change_bcf"
    ]
   }
  },
