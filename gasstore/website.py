@@ -92,10 +92,11 @@ color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 
 /* last report verdict */
 .verdict{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 26px;
-display:grid;grid-template-columns:auto 1fr;gap:8px 26px;align-items:center}
-.verdict .badge{grid-row:span 2;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
-background:var(--flame);color:#fff;font:700 2rem/1 var(--display)}
-.verdict.lost .badge{background:var(--heat)}
+display:grid;grid-template-columns:1fr;gap:10px}
+.verdict .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict .tag{font:600 .78rem/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:999px;
+color:var(--flame);border:1px solid var(--flame)}
+.verdict.lost .tag{color:var(--heat);border-color:var(--heat)}
 .verdict h3{margin:0;font-size:1.45rem;line-height:1.2}
 .verdict .vs{display:grid;grid-template-columns:max-content 1fr max-content;gap:6px 12px;align-items:center;max-width:560px;font-size:.93rem;color:var(--muted)}
 .verdict .bar{height:12px;border-radius:0 6px 6px 0;background:var(--flame)}
@@ -105,7 +106,7 @@ background:var(--flame);color:#fff;font:700 2rem/1 var(--display)}
 display:flex;flex-wrap:wrap;gap:4px 26px}
 .verdict .facts b{color:var(--ink);font-weight:600}
 .ok{color:var(--flame);font-weight:700}.no{color:var(--heat);font-weight:700}
-@media (max-width:600px){.verdict{grid-template-columns:1fr;padding:18px 20px}.verdict .badge{grid-row:auto;width:48px;height:48px;font-size:1.5rem}}
+@media (max-width:600px){.verdict{padding:18px 20px}}
 
 /* 52-week record */
 .record{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 18px}
@@ -542,7 +543,6 @@ def build(src=None, dest=None) -> str:
         dp = 1 if min(abs(r["actual"] - r["lower"]), abs(r["actual"] - r["upper"])) < 1 else 0
         head = ("The model was closer than the 5-year average" if won else "The 5-year average was closer this time")
         verdict_html = f"""<article class="verdict{'' if won else ' lost'}" aria-label="Result of the last report">
-<div class=badge aria-hidden=true>{'✓' if won else '✗'}</div>
 <div><span class=kicker>Last report, week ending {r['week_ending']:%b %-d}</span><h3>{head}</h3>
 {f"<p class=lockline>Forecast locked {pd.Timestamp(locked['logged_at']).tz_convert('America/New_York'):%a %b %-d, %-I:%M %p} ET, before the report</p>" if locked is not None else ""}</div>
 <div class=vs>

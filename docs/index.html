@@ -76,10 +76,11 @@ color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 
 /* last report verdict */
 .verdict{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 26px;
-display:grid;grid-template-columns:auto 1fr;gap:8px 26px;align-items:center}
-.verdict .badge{grid-row:span 2;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
-background:var(--flame);color:#fff;font:700 2rem/1 var(--display)}
-.verdict.lost .badge{background:var(--heat)}
+display:grid;grid-template-columns:1fr;gap:10px}
+.verdict .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.verdict .tag{font:600 .78rem/1 var(--display);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border-radius:999px;
+color:var(--flame);border:1px solid var(--flame)}
+.verdict.lost .tag{color:var(--heat);border-color:var(--heat)}
 .verdict h3{margin:0;font-size:1.45rem;line-height:1.2}
 .verdict .vs{display:grid;grid-template-columns:max-content 1fr max-content;gap:6px 12px;align-items:center;max-width:560px;font-size:.93rem;color:var(--muted)}
 .verdict .bar{height:12px;border-radius:0 6px 6px 0;background:var(--flame)}
@@ -89,7 +90,7 @@ background:var(--flame);color:#fff;font:700 2rem/1 var(--display)}
 display:flex;flex-wrap:wrap;gap:4px 26px}
 .verdict .facts b{color:var(--ink);font-weight:600}
 .ok{color:var(--flame);font-weight:700}.no{color:var(--heat);font-weight:700}
-@media (max-width:600px){.verdict{grid-template-columns:1fr;padding:18px 20px}.verdict .badge{grid-row:auto;width:48px;height:48px;font-size:1.5rem}}
+@media (max-width:600px){.verdict{padding:18px 20px}}
 
 /* 52-week record */
 .record{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 18px}
@@ -171,7 +172,7 @@ footer{margin:72px 0 0;padding:20px 0 40px;border-top:1px solid var(--line);colo
 <div class=home><a href="https://hughod.com/">Hugh O'Donnell</a></div>
 <header class=mast>
 <div class=row><span class=brand>Gas Storage Forecast</span><span class="kicker wide">Energy markets</span></div>
-<div class=row><span class=kicker>Weekly EIA prediction</span><span class=tail><span class=kicker>December 5, 2026</span><span class=wide><a href='https://github.com/HughFOD/gas-storage-forecast'>Code on GitHub</a></span></span></div>
+<div class=row><span class=kicker>Weekly EIA prediction</span><span class=tail><span class=kicker>December 6, 2026</span><span class=wide><a href='https://github.com/HughFOD/gas-storage-forecast'>Code on GitHub</a></span></span></div>
 </header>
 
 <h1>What will Thursday's gas storage report show?</h1>
@@ -199,7 +200,6 @@ from the weather before the report, using only what was known that morning.</p>
 </div></article>
 <p class=next>Looking a week further, the early estimate for the week ending December 11 is −14 Bcf, based mostly on weather forecasts.</p>
 <article class="verdict lost" aria-label="Result of the last report">
-<div class=badge aria-hidden=true>✗</div>
 <div><span class=kicker>Last report, week ending Nov 27</span><h3>The 5-year average was closer this time</h3>
 <p class=lockline>Forecast locked Wed Dec 2, 8:53 AM ET, before the report</p></div>
 <div class=vs>
