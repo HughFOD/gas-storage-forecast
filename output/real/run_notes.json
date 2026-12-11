@@ -3,32 +3,32 @@
   "cust",
   "regions"
  ],
- "regional storage weeks": 883,
+ "regional storage weeks": 884,
  "regional spans": {
   "East": [
-   883,
+   884,
    "2010-01-01",
-   "2026-11-27"
+   "2026-12-04"
   ],
   "Midwest": [
-   883,
+   884,
    "2010-01-01",
-   "2026-11-27"
+   "2026-12-04"
   ],
   "South Central": [
-   883,
+   884,
    "2010-01-01",
-   "2026-11-27"
+   "2026-12-04"
   ],
   "Mountain": [
-   883,
+   884,
    "2010-01-01",
-   "2026-11-27"
+   "2026-12-04"
   ],
   "Pacific": [
-   883,
+   884,
    "2010-01-01",
-   "2026-11-27"
+   "2026-12-04"
   ]
  },
  "supply months": 357,
@@ -56,54 +56,48 @@
   "Washington"
  ],
  "region frames": {
-  "East": 882,
-  "Midwest": 882,
-  "South Central": 882,
-  "Mountain": 882,
-  "Pacific": 882
+  "East": 883,
+  "Midwest": 883,
+  "South Central": 883,
+  "Mountain": 883,
+  "Pacific": 883
  },
  "regional gaps": {
   "weeks missing from the regional table": [],
   "unusable weeks": {
-   "2026-12-04": [
-    "change_bcf"
-   ],
    "2026-12-11": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
     "change_bcf"
    ]
   }
  },
  "models": {
   "Weather-adjusted 5-yr avg": {
-   "test weeks": 465,
-   "national": 465
+   "test weeks": 466,
+   "national": 466
   },
   "Ridge regression": {
-   "test weeks": 465,
-   "national": 465
+   "test weeks": 466,
+   "national": 466
   },
   "Gradient boosting": {
-   "test weeks": 465,
-   "national": 465
+   "test weeks": 466,
+   "national": 466
   },
   "Ridge, customer-weighted weather": {
-   "test weeks": 465,
-   "national": 465
+   "test weeks": 466,
+   "national": 466
   },
   "Ridge + supply data": {
-   "test weeks": 465,
-   "national": 465
+   "test weeks": 466,
+   "national": 466
   },
   "Regional model": {
-   "test weeks": 465,
-   "East": 465,
-   "Midwest": 465,
-   "South Central": 465,
-   "Mountain": 465,
-   "Pacific": 465
+   "test weeks": 466,
+   "East": 466,
+   "Midwest": 466,
+   "South Central": 466,
+   "Mountain": 466,
+   "Pacific": 466
   }
  }
 }
