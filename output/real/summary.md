@@ -39,8 +39,8 @@ Last EIA week in the data: **2026-12-04**. Every forecast was made using only in
 
 ## Nowcast for weeks EIA hasn't released yet
 
-- Week ending **Fri Dec 11, 2026**: **-42 Bcf** (80% range -65 to -24); 5-year average -97 (3 of 7 days use forecast weather, so less certain). EIA releases it Thu Dec 17.
-- Week ending **Fri Dec 18, 2026**: **-62 Bcf** (80% range -84 to -43); 5-year average -98 (7 of 7 days use forecast weather, so less certain). EIA releases it Thu Dec 24.
+- Week ending **Fri Dec 11, 2026**: **-43 Bcf** (80% range -66 to -25); 5-year average -97 (2 of 7 days use forecast weather, so less certain). EIA releases it Thu Dec 17.
+- Week ending **Fri Dec 18, 2026**: **-70 Bcf** (80% range -92 to -52); 5-year average -98 (7 of 7 days use forecast weather, so less certain). EIA releases it Thu Dec 24.
 
 ## Model vs analyst consensus
 
