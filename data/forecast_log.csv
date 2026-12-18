@@ -6,4 +6,4 @@ week_ending,report_due,model,pred,lower,upper,avg5,forecast_days,logged_at,sourc
 2026-11-27,2026-12-03T10:30:00-05:00,Ridge regression,-11.4,-23.5,12.3,-34.2,1,2026-12-02T13:53Z,commit 96c271b
 2026-12-04,2026-12-10T10:30:00-05:00,Ridge + supply data,-11.2,-33.6,7.0,-113.0,0,2026-12-10T06:17Z,daily run
 2026-12-11,2026-12-17T10:30:00-05:00,Ridge + supply data,-44.5,-66.8,-26.2,-96.8,1,2026-12-16T23:00Z,daily run
-2026-12-18,2026-12-24T10:30:00-05:00,Ridge + supply data,-85.0,-107.3,-66.7,-98.0,7,2026-12-17T20:36Z,daily run
+2026-12-18,2026-12-24T10:30:00-05:00,Ridge + supply data,-85.7,-108.1,-67.5,-98.0,6,2026-12-18T20:35Z,daily run
