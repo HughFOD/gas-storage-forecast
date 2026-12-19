@@ -1,37 +1,10 @@
 {
  "inputs": [
-  "cust",
-  "regions"
+  "cust"
  ],
- "regional storage weeks": 885,
- "regional spans": {
-  "East": [
-   885,
-   "2010-01-01",
-   "2026-12-11"
-  ],
-  "Midwest": [
-   885,
-   "2010-01-01",
-   "2026-12-11"
-  ],
-  "South Central": [
-   885,
-   "2010-01-01",
-   "2026-12-11"
-  ],
-  "Mountain": [
-   885,
-   "2010-01-01",
-   "2026-12-11"
-  ],
-  "Pacific": [
-   885,
-   "2010-01-01",
-   "2026-12-11"
-  ]
- },
- "supply months": 357,
+ "regional storage weeks": null,
+ "regional spans": {},
+ "supply months": null,
  "daily weather cities": [
   "Atlanta",
   "Boston",
@@ -55,21 +28,7 @@
   "Seattle",
   "Washington"
  ],
- "region frames": {
-  "East": 884,
-  "Midwest": 884,
-  "South Central": 884,
-  "Mountain": 884,
-  "Pacific": 884
- },
- "regional gaps": {
-  "weeks missing from the regional table": [],
-  "unusable weeks": {
-   "2026-12-18": [
-    "change_bcf"
-   ]
-  }
- },
+ "region frames": {},
  "models": {
   "Weather-adjusted 5-yr avg": {
    "test weeks": 467,
@@ -87,17 +46,7 @@
    "test weeks": 467,
    "national": 467
   },
-  "Ridge + supply data": {
-   "test weeks": 467,
-   "national": 467
-  },
-  "Regional model": {
-   "test weeks": 467,
-   "East": 467,
-   "Midwest": 467,
-   "South Central": 467,
-   "Mountain": 467,
-   "Pacific": 467
-  }
+  "Ridge + supply data": "skipped: no 'cust' input",
+  "Regional model": "skipped: no 'regions' input"
  }
 }
