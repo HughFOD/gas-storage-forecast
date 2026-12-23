@@ -1,10 +1,37 @@
 {
  "inputs": [
-  "cust"
+  "cust",
+  "regions"
  ],
- "regional storage weeks": null,
- "regional spans": {},
- "supply months": null,
+ "regional storage weeks": 886,
+ "regional spans": {
+  "East": [
+   886,
+   "2010-01-01",
+   "2026-12-18"
+  ],
+  "Midwest": [
+   886,
+   "2010-01-01",
+   "2026-12-18"
+  ],
+  "South Central": [
+   886,
+   "2010-01-01",
+   "2026-12-18"
+  ],
+  "Mountain": [
+   886,
+   "2010-01-01",
+   "2026-12-18"
+  ],
+  "Pacific": [
+   886,
+   "2010-01-01",
+   "2026-12-18"
+  ]
+ },
+ "supply months": 357,
  "daily weather cities": [
   "Atlanta",
   "Boston",
@@ -28,25 +55,51 @@
   "Seattle",
   "Washington"
  ],
- "region frames": {},
+ "region frames": {
+  "East": 885,
+  "Midwest": 885,
+  "South Central": 885,
+  "Mountain": 885,
+  "Pacific": 885
+ },
+ "regional gaps": {
+  "weeks missing from the regional table": [],
+  "unusable weeks": {
+   "2026-12-25": [
+    "change_bcf"
+   ]
+  }
+ },
  "models": {
   "Weather-adjusted 5-yr avg": {
-   "test weeks": 467,
-   "national": 467
+   "test weeks": 468,
+   "national": 468
   },
   "Ridge regression": {
-   "test weeks": 467,
-   "national": 467
+   "test weeks": 468,
+   "national": 468
   },
   "Gradient boosting": {
-   "test weeks": 467,
-   "national": 467
+   "test weeks": 468,
+   "national": 468
   },
   "Ridge, customer-weighted weather": {
-   "test weeks": 467,
-   "national": 467
+   "test weeks": 468,
+   "national": 468
   },
-  "Ridge + supply data": "skipped: no 'cust' input",
-  "Regional model": "skipped: no 'regions' input"
- }
+  "Ridge + supply data": {
+   "test weeks": 468,
+   "national": 468
+  },
+  "Regional model": {
+   "test weeks": 468,
+   "East": 468,
+   "Midwest": 468,
+   "South Central": 468,
+   "Mountain": 468,
+   "Pacific": 468
+  }
+ },
+ "warnings": [],
+ "preferred": "Ridge + supply data"
 }
