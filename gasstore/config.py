@@ -149,5 +149,5 @@ ALT_RELEASE = {
 
 INTERVAL = 0.80                # prediction interval coverage target
 INTERVAL_YEARS = 3             # ranges use the model's errors in the same season over this many years
-INTERVAL_SCALE = 1.06          # widening chosen on 2018-2021 so 80% of real numbers land inside
+INTERVAL_SCALE = 1.0           # no extra widening: centred ranges hit 82% (2018-21) and 83% (2022+)
 RANDOM_SEED = 0

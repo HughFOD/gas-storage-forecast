@@ -79,13 +79,17 @@ def fetch_daily(end: date | None = None, refresh: bool = False) -> pd.DataFrame:
                 "latitude": lat, "longitude": lon, "past_days": 14, "forecast_days": 7,
                 "daily": "temperature_2m_mean", "temperature_unit": "fahrenheit",
                 "timezone": "auto"})
-            recent.append(df.assign(city=city, source="forecast"))
+            # Days already over come from the forecast service's own analysis ("recent");
+            # only today and later are true projections ("forecast").
+            today = pd.Timestamp(date.today())
+            df["source"] = np.where(pd.to_datetime(df["date"]) >= today, "forecast", "recent")
+            recent.append(df.assign(city=city))
         print("  Weather forecast: last 14 days + next 7 days")
     except Exception as e:  # noqa: BLE001 - the nowcast just covers fewer weeks
         print(f"  (Couldn't get the weather forecast, skipping the latest weeks: {e})")
     out = pd.concat([archive, *recent], ignore_index=True).dropna(subset=["temp_f"])
     # Keep the archive value when both sources have a day.
-    out["rank"] = (out["source"] == "forecast").astype(int)
+    out["rank"] = (out["source"] != "archive").astype(int)
     out = (out.sort_values("rank").drop_duplicates(["date", "city"], keep="first")
            .drop(columns="rank").sort_values(["city", "date"]).reset_index(drop=True))
     return out

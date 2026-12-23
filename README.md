@@ -17,7 +17,7 @@ Most of the week-to-week swing in storage is weather:
 - **Winter:** a colder week means more gas burned for heating, so a bigger **withdrawal**. Measured with *heating degree days* (HDD): how far each day's average temperature fell below 65 °F.
 - **Summer:** a hotter week means more air conditioning, more gas burned in power plants, and a smaller **injection**. Measured with *cooling degree days* (CDD).
 
-The weather for the report week has already happened by Thursday, so it is fair game. The models turn temperatures in 17 cities into weighted HDD and CDD (heating weights lean North-East/Midwest, cooling weights lean Texas/South/California), then combine them with the market's standard reference point, the **5-year average** change for that week, and with last week's report.
+The weather for the report week has already happened by Thursday, so it is fair game. The models turn temperatures in 21 cities into weighted HDD and CDD (heating weighted by residential gas customers by state, cooling by gas burned in power plants, both from EIA), then combine them with the market's standard reference point, the **5-year average** change for that week, and with last week's report.
 
 ## Methods compared
 

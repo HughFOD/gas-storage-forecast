@@ -57,6 +57,9 @@ section{padding:80px 0 0}
 
 .notice{margin:0 0 14px;padding:10px 14px;border-radius:10px;border:1px solid var(--heat);color:var(--ink);font-size:.92rem}
 .notice b{color:var(--heat)}
+.scoreline{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;margin:14px 2px 0;font-size:.93rem;color:var(--muted)}
+.scoreline b{color:var(--ink)}
+.biaswarn{margin:8px 2px 0;font-size:.92rem;color:var(--muted);border-left:3px solid var(--heat);padding-left:10px}
 /* the call */
 .call{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px 24px;
 box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(20,40,70,.35)}
@@ -481,8 +484,9 @@ def build(src=None, dest=None) -> str:
             data["now"] = {k: round(float(r[k]), 1) for k in ["pred", "lower", "upper", "avg5"]}
             out = r["pred"] < 0
             fc = int(r.get("forecast_days", 0) or 0)
-            fc_note = (f"{fc} of the 7 days in this forecast still rely on weather projections, slightly increasing uncertainty."
-                       if fc else "All 7 days of weather in this forecast are already measured.")
+            fc_note = (f"{fc} of the 7 days are still weather forecasts. The range is built from weeks whose weather was known, "
+                       f"so the real uncertainty is wider than shown." if fc else
+                       "All 7 days of the week's weather are in (from weather-model analyses, not station readings).")
             u = " out" if out else ""
             call_html = f"""<article class=call aria-labelledby=call-h>
 <div class=call-head><span class=pill id=call-h>Model forecast</span>
@@ -579,6 +583,26 @@ def build(src=None, dest=None) -> str:
 <div class=cells-axis><span>{y52['week_ending'].iloc[0]:%b %Y}</span><span>{y52['week_ending'].iloc[-1]:%b %Y}</span></div>
 <div class=keys2><span><i></i>Model closer</span><span><i class=l></i>5-year average closer</span></div></div>""" if len(y52) else "")
 
+    # ---- honest scoreboard (live, locked forecasts) ------------------------------
+    score_html = ""
+    if not live.empty:
+        n = len(live)
+        hi = live["pred"] > live["actual"]
+        bias = float((live["pred"] - live["actual"]).mean())
+        lc = live.dropna(subset=["consensus_bcf"])
+        wc = int(((lc["pred"] - lc["actual"]).abs() < (lc["consensus_bcf"] - lc["actual"]).abs()).sum())
+        parts = [f"<span>Closer than the 5-year average: <b>{int(live['model_closer'].sum())} of {n}</b></span>"]
+        if len(lc):
+            parts.append(f"<span>Closer than the analyst survey: <b>{wc} of {len(lc)}</b></span>")
+        parts.append(f"<span>Forecast too high: <b>{int(hi.sum())} of {n}</b> (average {_sgn(bias)} Bcf)</span>")
+        warn = ""
+        if n >= 5 and hi.tail(7).sum() >= 5:
+            warn = (f"<p class=biaswarn>Lately the model has forecast more gas than EIA reported ({int(hi.tail(7).sum())} of the last "
+                    f"{len(hi.tail(7))} reports), most likely from demand it can't see yet, such as record LNG exports. "
+                    f"Read this week's number with that in mind.</p>")
+        score_html = (f"<div class=scoreline><span class=kicker>Live record since {live['week_ending'].min():%b %-d}</span>"
+                      + "".join(parts) + f"</div>{warn}")
+
     # ---- live record: forecasts locked before each report ---------------------
     live_html = ""
     if not live.empty:
@@ -674,6 +698,7 @@ such as utilities buying winter supply, and as a base for adding the data that d
         try:
             eia = r["detail"].split(" Bcf vs model ")[0].replace("EIA ", "")
             mod = r["detail"].split(" Bcf vs model ")[1].split(" (")[0]
+            eia, mod = eia.replace("-", "−"), mod.replace("-", "−")
             flagged += (f"<li><span class=d>Week ending {r['week_ending']:%b %-d, %Y}</span><br>"
                         f"EIA reported {eia} Bcf; the model said {mod}.</li>")
         except (IndexError, AttributeError):
@@ -703,19 +728,21 @@ such as utilities buying winter supply, and as a base for adding the data that d
 
 <h1>What will {next_day}'s gas storage report show?</h1>
 <p class=lede>Each Thursday the US Energy Information Administration reports how much natural gas went into or out of
-underground storage the week before, and gas prices move when the number surprises traders. This model forecasts it
+underground storage the week before. It is the market's main weekly read on supply and demand. This model forecasts it
 from the weather before the report, using only what was known that morning.</p>
 
 {notice_html}
 {call_html}
 {next_html}
+{score_html}
 {verdict_html}
 
 <section>
 <span class=kicker>Track record</span>
 <h2>How the model has performed</h2>
-<p class=sub>Scored on {len(hold)} weekly reports from {hold_from:%Y} to {last:%Y}. The model was designed using {chosen_on} only,
-so none of these weeks were used to build it, and every forecast used only data from before that week's report.</p>
+<p class=sub>Backtest on {len(hold)} weekly reports from {hold_from:%Y} to {last:%Y}. The model was chosen using {chosen_on} only, and every
+forecast used only data from before that week's report. These later weeks were looked at while improving the project, so treat them
+as a slightly optimistic test; the live record below, locked before each report, is the clean one.</p>
 <div class=scores>
 <div class=score><span class=kicker>Average miss</span><div class=v>{b['MAE (Bcf)']:.0f} <small>Bcf</small></div><div class=l>vs {avg['MAE (Bcf)']:.0f} Bcf for the 5-year average, {pct:.0f}% smaller</div></div>
 <div class=score><span class=kicker>Median miss</span><div class=v>{med_b:.0f} <small>Bcf</small></div><div class=l>vs {med_a:.0f} Bcf for the 5-year average</div></div>
@@ -723,12 +750,8 @@ so none of these weeks were used to build it, and every forecast used only data 
 <div class=score><span class=kicker>Direction right</span><div class=v>{b['surprise direction right (%)']:.0f}%</div><div class=l>called whether the report would land above or below the 5-year average</div></div>
 </div>
 {live_html}
-<h3 class=minor>Backtest: every week since {hold_from:%Y}</h3>
+<h3 class=minor>Backtest: the last 52 weeks</h3>
 {record_html}
-<h3 class=minor>Last eight reports</h3>
-<p class=sub>The model was closer than the 5-year average in {wins} of them. Positive numbers mean gas went into storage; negative, out.</p>
-<div class=tablewrap><table><thead><tr><th>Week ending</th><th>Model forecast</th><th>EIA reported</th><th>5-year average</th>
-<th>Model's miss (Bcf)</th><th>Inside model range</th><th>Closer</th></tr></thead><tbody>{rec_rows}</tbody></table></div>
 <div class=chart style="margin-top:18px"><h3>Forecast against actual, last two years</h3>
 <div class=legend><span><i style="border-color:var(--flame)"></i>Model forecast</span><span><i class=band style="background:var(--flame-soft)"></i>Model range (80%)</span>
 <span><i class=dot style="background:var(--ink)"></i>EIA reported</span><span><i style="border-color:var(--heat);border-top-style:dashed"></i>5-year average</span></div>
@@ -779,8 +802,8 @@ the standard guess misses by {win_a:.0f}. Cold snaps cause the big swings, and t
 <div><h3>Summer is harder to beat</h3><p>From April to October the model misses by {sum_b:.0f} Bcf against {sum_a:.0f}.
 Summer weeks swing less, and they depend on things the model doesn't see yet, like LNG exports and power demand.</p></div>
 <div><h3>Simple beat fancy</h3><p>A plain linear model beat gradient-boosted trees on unseen weeks.</p></div>
-<div><h3>Big misses point to real events</h3><p>The largest was Winter Storm Uri in February 2021: frozen wells cut supply,
-so storage fell further than the cold alone explains.</p></div>
+<div><h3>Big misses point to real events</h3><p>Cold snaps that freeze wells, such as Winter Storm Uri (February 2021) and
+Elliott (December 2022), cut supply, so storage moves further than the weather alone explains.</p></div>
 </div>
 </section>
 

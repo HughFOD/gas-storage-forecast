@@ -177,12 +177,11 @@ def walk_forward(df: pd.DataFrame, test_start: str | None = None, frames: dict |
 
 
 def _range(errors: pd.Series) -> tuple[float, float]:
-    """Offsets for the 80% range from a set of past errors (actual minus forecast),
-    widened about its centre by config.INTERVAL_SCALE."""
-    lo_q, hi_q = (1 - config.INTERVAL) / 2, 1 - (1 - config.INTERVAL) / 2
-    lo, hi = errors.quantile(lo_q), errors.quantile(hi_q)
-    c = (lo + hi) / 2
-    return c + (lo - c) * config.INTERVAL_SCALE, c + (hi - c) * config.INTERVAL_SCALE
+    """Offsets for the 80% range: plus or minus the 80th percentile of past absolute
+    errors. Centred on the forecast; the earlier version shifted the band by the median
+    past error, which pushed it away from where recent misses actually fell."""
+    q = errors.abs().quantile(config.INTERVAL) * config.INTERVAL_SCALE
+    return -q, q
 
 
 def _season_errors(g: pd.DataFrame, t, season) -> pd.Series:
