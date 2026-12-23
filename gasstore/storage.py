@@ -14,7 +14,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from . import config
+from . import config, sources
 
 
 def parse_xls(content: bytes) -> pd.DataFrame:
@@ -40,6 +40,37 @@ def _tidy(df: pd.DataFrame) -> pd.DataFrame:
     return df.reset_index(drop=True)[["week_ending", "storage_bcf"]]
 
 
+WNGSR_JSON = "https://ir.eia.gov/ngs/wngsr.json"
+_REGION_IDS = {"r48": "total", "r31": "East", "r32": "Midwest", "r33": "South Central", "r34": "Mountain", "r35": "Pacific"}
+
+
+def fetch_latest_report() -> pd.DataFrame:
+    """The latest Weekly Natural Gas Storage Report as JSON (current week and the week
+    before, for the Lower 48 and each region): a second route when the history files
+    are refused. Columns: week_ending, total, East, Midwest, ...; raises on failure."""
+    from .http import get
+
+    j = get(WNGSR_JSON).json()
+    rows = {}
+    for s in j["series"]:
+        code = s["series_id"].split("_")[-2]  # e.g. r31
+        name = _REGION_IDS.get(code)
+        if not name:
+            continue
+        for d, v in s["data"][:2]:            # current week and week ago (not the year-ago value)
+            rows.setdefault(d, {})[name] = float(v)
+    df = pd.DataFrame.from_dict(rows, orient="index").rename_axis("week_ending").reset_index()
+    df["week_ending"] = pd.to_datetime(df["week_ending"])
+    return df.sort_values("week_ending").reset_index(drop=True)
+
+
+def _merge_latest(cache_df: pd.DataFrame, latest: pd.DataFrame, cols: dict) -> pd.DataFrame:
+    """Append (or overwrite) weeks from the latest report onto a saved history."""
+    add = latest[["week_ending", *cols]].rename(columns=cols)
+    out = pd.concat([cache_df[~cache_df["week_ending"].isin(add["week_ending"])], add])
+    return out.sort_values("week_ending").reset_index(drop=True)
+
+
 def _api_key() -> str | None:
     key = os.environ.get("EIA_API_KEY")
     f = config.ROOT / "eia_key.txt"
@@ -49,14 +80,13 @@ def _api_key() -> str | None:
 
 
 def _fetch_api(key: str) -> pd.DataFrame:
-    import requests
+    from .http import get
 
-    r = requests.get(config.API_URL, params={
+    r = get(config.API_URL, params={
         "api_key": key, "frequency": "weekly", "data[0]": "value",
         "facets[series][]": config.SERIES_ID, "start": config.STORAGE_START[:10],
         "sort[0][column]": "period", "sort[0][direction]": "asc", "length": 5000,
-    }, timeout=60)
-    r.raise_for_status()
+    })
     rows = r.json()["response"]["data"]
     df = pd.DataFrame(rows).rename(columns={"period": "week_ending", "value": "storage_bcf"})
     return _tidy(df)
@@ -72,15 +102,21 @@ def fetch_storage(refresh: bool = False) -> pd.DataFrame:
     errors = []
     df = None
     try:
-        import requests
+        from .http import get
 
-        r = requests.get(config.XLS_URL, timeout=60,
-                         headers={"User-Agent": "gas-storage-forecast (student project)"})
-        r.raise_for_status()
+        r = get(config.XLS_URL)
         df = parse_xls(r.content)
         print(f"  Downloaded EIA storage history: {len(df)} weeks")
     except Exception as e:  # noqa: BLE001 - try the next source
         errors.append(f"Excel download: {e}")
+    if df is None and cache.exists():
+        try:
+            latest = fetch_latest_report()
+            df = _tidy(_merge_latest(_tidy(pd.read_csv(cache)), latest, {"total": "storage_bcf"}))
+            print(f"  History file refused; added the latest EIA report (to {latest['week_ending'].max():%Y-%m-%d})")
+        except Exception as e:  # noqa: BLE001
+            df = None
+            errors.append(f"Weekly report JSON: {e}")
     if df is None and _api_key():
         try:
             df = _fetch_api(_api_key())
@@ -91,7 +127,8 @@ def fetch_storage(refresh: bool = False) -> pd.DataFrame:
         df = _tidy(pd.read_csv(manual))
         print(f"  Using your saved file {manual.name}: {len(df)} weeks")
     if (df is None or df.empty) and cache.exists():
-        print("  !! Couldn't download new storage data; using the last saved copy.\n  " + "\n  ".join(errors))
+        print("::warning::Couldn't download new EIA storage data; using the last saved copy. " + " | ".join(errors))
+        sources.failed("storage", " | ".join(errors))
         return _tidy(pd.read_csv(cache))
     if df is None or df.empty:
         raise RuntimeError(
@@ -99,6 +136,7 @@ def fetch_storage(refresh: bool = False) -> pd.DataFrame:
             f"\nFix: open {config.XLS_URL} in your browser, copy the Date and value "
             f"columns into {manual} with headers week_ending,storage_bcf, and run again.")
     df = df[df["week_ending"] >= config.STORAGE_START]
+    sources.ok("storage", f"{df['week_ending'].max():%Y-%m-%d}")
     df.to_csv(cache, index=False)
     return df
 
@@ -163,22 +201,18 @@ def _fill_from_total(df: pd.DataFrame) -> pd.DataFrame:
 def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
     """Working gas by EIA storage region: week_ending plus one column per region (Bcf).
     Optional: returns the cached copy, or None, if the download fails."""
-    import requests
 
     cache = config.RAW / "storage_regional.csv"
     if cache.exists() and not refresh:
         return pd.read_csv(cache, parse_dates=["week_ending"])
     try:
+        from .http import get
+
         parts = []
-        ua = {"User-Agent": "gas-storage-nowcast (student project)"}
         for region, (code, _) in config.REGIONS.items():
-            r = requests.get(config.REGION_HTM.format(code=code.lower()), timeout=60, headers=ua)
-            r.raise_for_status()
-            s = parse_hist_htm(r.text)
+            s = parse_hist_htm(get(config.REGION_HTM.format(code=code.lower())).text)
             if s.empty:  # page layout changed: fall back to the spreadsheet
-                r = requests.get(config.REGION_XLS.format(code=code), timeout=60, headers=ua)
-                r.raise_for_status()
-                s = parse_xls(r.content)
+                s = parse_xls(get(config.REGION_XLS.format(code=code)).content)
             print(f"    {region}: {len(s)} weeks, {s['week_ending'].min():%Y-%m-%d} to {s['week_ending'].max():%Y-%m-%d}")
             SPANS[region] = [len(s), f"{s['week_ending'].min():%Y-%m-%d}", f"{s['week_ending'].max():%Y-%m-%d}"]
             parts.append(s.set_index("week_ending")["storage_bcf"].rename(region))
@@ -187,8 +221,20 @@ def fetch_regional(refresh: bool = True) -> pd.DataFrame | None:
         df = df.dropna().reset_index()
         df = df[df["week_ending"] >= config.STORAGE_START]
         df.to_csv(cache, index=False)
+        sources.ok("regional storage", f"{df['week_ending'].max():%Y-%m-%d}")
         print(f"  Downloaded EIA regional storage: {len(df)} weeks")
         return df
     except Exception as e:  # noqa: BLE001 - the regional model is optional
-        print(f"  !! Couldn't download regional storage ({e}); skipping the regional model.")
+        if cache.exists():
+            try:
+                latest = fetch_latest_report()
+                cols = {r: r for r in config.REGIONS}
+                df = _merge_latest(pd.read_csv(cache, parse_dates=["week_ending"]), latest, cols)
+                df.to_csv(cache, index=False)
+                sources.ok("regional storage", f"{df['week_ending'].max():%Y-%m-%d} (weekly report)")
+                return df
+            except Exception as e2:  # noqa: BLE001
+                e = f"{e} | weekly report: {e2}"
+        print(f"::warning::Couldn't download EIA regional storage ({e}).")
+        sources.failed("regional storage", str(e))
         return pd.read_csv(cache, parse_dates=["week_ending"]) if cache.exists() else None

@@ -55,6 +55,8 @@ section{padding:80px 0 0}
 .sub{color:var(--muted);max-width:44em;margin:0 0 22px;font-size:.97rem}
 .num{font-family:var(--display);font-variant-numeric:tabular-nums}
 
+.notice{margin:0 0 14px;padding:10px 14px;border-radius:10px;border:1px solid var(--heat);color:var(--ink);font-size:.92rem}
+.notice b{color:var(--heat)}
 /* the call */
 .call{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px 24px;
 box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(20,40,70,.35)}
@@ -464,12 +466,18 @@ def build(src=None, dest=None) -> str:
                   "hdd": _clean((-wx["hdd_dev"] * sc).where(wx["week_ending"].dt.month.isin([11, 12, 1, 2, 3])))}
 
     # ---- the call -------------------------------------------------------------
+    data_next_week = None
+    rn = src / "run_notes.json"
+    warns = json.loads(rn.read_text()).get("warnings", []) if rn.exists() else []
+    notice_html = ("<p class=notice><b>Data notice.</b> " + " ".join(html.escape(w) for w in warns) + "</p>") if warns else ""
     call_html, next_html = "<p class=sub>No prediction is waiting for an EIA report right now.</p>", ""
     if now is not None and not now.empty:
         nb = now[now["model"] == best].sort_values("week_ending")
         if not nb.empty:
             r = nb.iloc[0]
             wk = r["week_ending"]
+            due = forecastlog.report_due(wk)
+            data_next_week = wk
             data["now"] = {k: round(float(r[k]), 1) for k in ["pred", "lower", "upper", "avg5"]}
             out = r["pred"] < 0
             fc = int(r.get("forecast_days", 0) or 0)
@@ -478,7 +486,7 @@ def build(src=None, dest=None) -> str:
             u = " out" if out else ""
             call_html = f"""<article class=call aria-labelledby=call-h>
 <div class=call-head><span class=pill id=call-h>Model forecast</span>
-<p class=when>Week ending <b>{wk:%a, %b %-d}</b>. EIA reports <b>{wk + pd.Timedelta(days=6):%A, %b %-d}, 10:30 a.m. ET</b></p></div>
+<p class=when>Week ending <b>{wk:%a, %b %-d}</b>. EIA reports <b>{due:%A, %b %-d}, {due:%-I:%M} {'a.m.' if due.hour < 12 else 'p.m.'} ET</b></p></div>
 <div class=call-main>
 <div><span class=kicker>Weekly estimate</span>
 <div class=figline><div class="fig{u}">{_sgn(r['pred'])}</div><div class="unit{u}">Bcf</div></div>
@@ -593,8 +601,9 @@ def build(src=None, dest=None) -> str:
                      if len(lc) else "")
         used = list(dict.fromkeys(forecastlog.load()["model"]))
         model_note = ("" if len(used) < 2 else
-                      f" The published model changed from {html.escape(used[-2].lower())} to {html.escape(used[-1].lower())} "
-                      f"when newer candidates were added; earlier rows show the model in use at the time.")
+                      " The published model has changed over time (" + ", then ".join(html.escape(u.lower()) for u in used) +
+                      "): when better candidates were added, and when a data download failed. Each row shows the model "
+                      "in use when it was locked.")
         live_html = f"""<div class=record><h3>Live record: forecasts locked before each report</h3>
 <p>Every forecast below was published and saved before EIA released the number; the time it was locked is recorded in the
 <a href="{REPO_URL}/commits/main/data/forecast_log.csv">public commit history</a>. Since {live['week_ending'].min():%B %-d, %Y}
@@ -671,6 +680,7 @@ such as utilities buying winter supply, and as a base for adding the data that d
             continue
     pct = (1 - b["MAE (Bcf)"] / avg["MAE (Bcf)"]) * 100
     today = pd.Timestamp.now(tz="America/New_York")
+    next_day = (forecastlog.report_due(data_next_week) if data_next_week is not None else today).strftime("%A")
     repo = f"<a href='{REPO_URL}'>Code on GitHub</a>" if REPO_URL else ""
 
     page = f"""<!doctype html><html lang=en><head><meta charset=utf-8>
@@ -691,11 +701,12 @@ such as utilities buying winter supply, and as a base for adding the data that d
 <div class=row><span class=kicker>Weekly EIA prediction</span><span class=tail><span class=kicker>{today:%B %-d, %Y}</span><span class=wide>{repo}</span></span></div>
 </header>
 
-<h1>What will Thursday's gas storage report show?</h1>
+<h1>What will {next_day}'s gas storage report show?</h1>
 <p class=lede>Each Thursday the US Energy Information Administration reports how much natural gas went into or out of
 underground storage the week before, and gas prices move when the number surprises traders. This model forecasts it
 from the weather before the report, using only what was known that morning.</p>
 
+{notice_html}
 {call_html}
 {next_html}
 {verdict_html}
@@ -745,8 +756,8 @@ It fills from April to October and drains through the winter.</p>
 <h2>How it works</h2>
 <p class=sub>Most of the week-to-week swing is weather: cold weeks burn gas for heat, hot weeks burn it in power plants for air conditioning.</p>
 <ol class=steps>
-<li><h3>Measure the weather</h3><p>Daily temperatures from 17 cities become heating and cooling degree days, weighted toward
-the gas-heated North-East and Midwest in winter and Texas, the South and California in summer.</p></li>
+<li><h3>Measure the weather</h3><p>Daily temperatures from {len(config.CITIES)} cities become heating and cooling degree days,
+weighted by where gas is used: residential gas customers for heating, gas burned in power plants for cooling (EIA, by state).</p></li>
 <li><h3>Start from the standard guess</h3><p>The average change for the same week over the past five years, the number
 every storage report is compared with.</p></li>
 <li><h3>Adjust for the weather</h3><p>A statistical model ({html.escape(plain.get(best, best).replace('This model (', '').rstrip(')'))}) learns how far colder or hotter than normal weather pushes storage

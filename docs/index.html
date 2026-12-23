@@ -39,6 +39,8 @@ section{padding:80px 0 0}
 .sub{color:var(--muted);max-width:44em;margin:0 0 22px;font-size:.97rem}
 .num{font-family:var(--display);font-variant-numeric:tabular-nums}
 
+.notice{margin:0 0 14px;padding:10px 14px;border-radius:10px;border:1px solid var(--heat);color:var(--ink);font-size:.92rem}
+.notice b{color:var(--heat)}
 /* the call */
 .call{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px 24px;
 box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(20,40,70,.35)}
@@ -172,17 +174,18 @@ footer{margin:72px 0 0;padding:20px 0 40px;border-top:1px solid var(--line);colo
 <div class=home><a href="https://hughod.com/">Hugh O'Donnell</a></div>
 <header class=mast>
 <div class=row><span class=brand>Gas Storage Forecast</span><span class="kicker wide">Energy markets</span></div>
-<div class=row><span class=kicker>Weekly EIA prediction</span><span class=tail><span class=kicker>December 22, 2026</span><span class=wide><a href='https://github.com/HughFOD/gas-storage-forecast'>Code on GitHub</a></span></span></div>
+<div class=row><span class=kicker>Weekly EIA prediction</span><span class=tail><span class=kicker>December 23, 2026</span><span class=wide><a href='https://github.com/HughFOD/gas-storage-forecast'>Code on GitHub</a></span></span></div>
 </header>
 
-<h1>What will Thursday's gas storage report show?</h1>
+<h1>What will Wednesday's gas storage report show?</h1>
 <p class=lede>Each Thursday the US Energy Information Administration reports how much natural gas went into or out of
 underground storage the week before, and gas prices move when the number surprises traders. This model forecasts it
 from the weather before the report, using only what was known that morning.</p>
 
+
 <article class=call aria-labelledby=call-h>
 <div class=call-head><span class=pill id=call-h>Model forecast</span>
-<p class=when>Week ending <b>Fri, Dec 18</b>. EIA reports <b>Thursday, Dec 24, 10:30 a.m. ET</b></p></div>
+<p class=when>Week ending <b>Fri, Dec 18</b>. EIA reports <b>Wednesday, Dec 23, 12:00 p.m. ET</b></p></div>
 <div class=call-main>
 <div><span class=kicker>Weekly estimate</span>
 <div class=figline><div class="fig out">−87</div><div class="unit out">Bcf</div></div>
@@ -226,7 +229,7 @@ so none of these weeks were used to build it, and every forecast used only data 
 <p>Every forecast below was published and saved before EIA released the number; the time it was locked is recorded in the
 <a href="https://github.com/HughFOD/gas-storage-forecast/commits/main/data/forecast_log.csv">public commit history</a>. Since October 30, 2026
 the model was closer than the 5-year average in <b>5 of 7</b> reports. Against the analyst survey it was closer in <b>1 of 6</b> weeks with a published survey.
-This record is still short: a few weeks prove little either way. The published model changed from ridge + supply data to ridge, customer-weighted weather when newer candidates were added; earlier rows show the model in use at the time.</p>
+This record is still short: a few weeks prove little either way. The published model has changed over time (ridge regression, then ridge + supply data, then ridge, customer-weighted weather): when better candidates were added, and when a data download failed. Each row shows the model in use when it was locked.</p>
 <div class=tablewrap><table><thead><tr><th>Week ending</th><th>Locked (ET)</th><th>Model</th><th>Analyst survey</th><th>EIA reported</th>
 <th>5-year average</th><th>Closer than 5-yr avg</th><th>Closer than analysts</th></tr></thead><tbody><tr><td>Dec 11, 2026</td><td>Wed Dec 16, 6:00 PM</td><td><b>−44</b></td><td>–</td><td><b>−55</b></td><td>−97</td><td><span class=ok>✓</span> Model</td><td>–</td></tr><tr><td>Dec 4, 2026</td><td>Thu Dec 10, 1:17 AM</td><td><b>−11</b></td><td>−29</td><td><b>−23</b></td><td>−113</td><td><span class=ok>✓</span> Model</td><td>Analysts</td></tr><tr><td>Nov 27, 2026</td><td>Wed Dec 2, 8:53 AM</td><td><b>−11</b></td><td>−21</td><td><b>−24</b></td><td>−34</td><td>5-year average</td><td>Analysts</td></tr><tr><td>Nov 20, 2026</td><td>Tue Nov 24, 7:38 PM</td><td><b>−2</b></td><td>−19</td><td><b>−24</b></td><td>−24</td><td>5-year average</td><td>Analysts</td></tr><tr><td>Nov 13, 2026</td><td>Wed Nov 18, 5:59 PM</td><td><b>+16</b></td><td>+27</td><td><b>+20</b></td><td>+27</td><td><span class=ok>✓</span> Model</td><td><span class=ok>✓</span> Model</td></tr><tr><td>Nov 6, 2026</td><td>Wed Nov 11, 11:58 AM</td><td><b>+75</b></td><td>+66</td><td><b>+61</b></td><td>+33</td><td><span class=ok>✓</span> Model</td><td>Analysts</td></tr><tr><td>Oct 30, 2026</td><td>Wed Nov 4, 12:02 PM</td><td><b>+83</b></td><td>+81</td><td><b>+77</b></td><td>+70</td><td><span class=ok>✓</span> Model</td><td>Analysts</td></tr></tbody></table></div>
 <p class=pending>2 more forecasts locked and waiting for EIA.</p></div>
@@ -291,8 +294,8 @@ It fills from April to October and drains through the winter.</p>
 <h2>How it works</h2>
 <p class=sub>Most of the week-to-week swing is weather: cold weeks burn gas for heat, hot weeks burn it in power plants for air conditioning.</p>
 <ol class=steps>
-<li><h3>Measure the weather</h3><p>Daily temperatures from 17 cities become heating and cooling degree days, weighted toward
-the gas-heated North-East and Midwest in winter and Texas, the South and California in summer.</p></li>
+<li><h3>Measure the weather</h3><p>Daily temperatures from 21 cities become heating and cooling degree days,
+weighted by where gas is used: residential gas customers for heating, gas burned in power plants for cooling (EIA, by state).</p></li>
 <li><h3>Start from the standard guess</h3><p>The average change for the same week over the past five years, the number
 every storage report is compared with.</p></li>
 <li><h3>Adjust for the weather</h3><p>A statistical model (ridge, customer-weighted weather) learns how far colder or hotter than normal weather pushes storage

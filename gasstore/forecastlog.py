@@ -19,13 +19,17 @@ ET = "America/New_York"
 
 
 def report_due(week_ending) -> pd.Timestamp:
-    """When EIA should publish the week: Thursday 10:30 a.m. ET, six days after the
-    week ends. If that Thursday is a holiday the report usually moves to Wednesday, so
-    the log locks a day earlier then (never later)."""
+    """When EIA publishes the week: Thursday 10:30 a.m. ET, six days after the week ends,
+    unless EIA's holiday schedule (config.ALT_RELEASE) says otherwise. For holiday weeks
+    the schedule doesn't list yet, it locks a day early (never later)."""
     w = pd.Timestamp(week_ending)
+    alt = config.ALT_RELEASE.get(f"{w:%Y-%m-%d}")
+    if alt:
+        return pd.Timestamp(alt).tz_localize(ET)
     thu = w + pd.Timedelta(days=6)
-    holiday = ((thu.month == 11 and 22 <= thu.day <= 28) or (thu.month == 12 and thu.day == 25)
-               or (thu.month == 1 and thu.day == 1) or (thu.month == 7 and thu.day == 4))
+    holiday = ((thu.month == 11 and 22 <= thu.day <= 28) or (thu.month == 12 and thu.day in (24, 25))
+               or (thu.month == 1 and thu.day == 1) or (thu.month == 7 and thu.day == 4)
+               or (thu.month == 6 and thu.day == 19) or (thu.month == 11 and thu.day == 11))
     day = thu - pd.Timedelta(days=1) if holiday else thu
     return pd.Timestamp(day.date()).tz_localize(ET) + pd.Timedelta(hours=10, minutes=30)
 

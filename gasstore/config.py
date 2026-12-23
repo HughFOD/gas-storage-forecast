@@ -139,6 +139,14 @@ NORMAL_YEARS = 10              # weather normal = average of the previous 10 yea
 TEST_START = "2018-01-01"      # walk-forward evaluation starts here
 HOLDOUT_START = "2022-01-01"   # model choices were made on 2018-2021 only; 2022 on is the untouched test
 DRIFT_YEARS = 3                # the weather-adjusted model only learns from recent years
+# EIA's announced exceptions to the Thursday 10:30 a.m. ET release (https://ir.eia.gov/ngs/schedule.html),
+# keyed by the storage week they report. Check that page each autumn and add the new dates.
+ALT_RELEASE = {
+    "2025-11-07": "2025-11-14 10:30", "2025-11-21": "2025-11-26 12:00", "2025-12-19": "2025-12-29 12:00",
+    "2025-12-26": "2025-12-31 12:00", "2026-11-06": "2026-11-13 10:30", "2026-11-20": "2026-11-25 12:00",
+    "2026-12-18": "2026-12-23 12:00", "2027-11-05": "2027-11-10 12:00", "2027-11-19": "2027-11-24 12:00",
+}
+
 INTERVAL = 0.80                # prediction interval coverage target
 INTERVAL_YEARS = 3             # ranges use the model's errors in the same season over this many years
 INTERVAL_SCALE = 1.06          # widening chosen on 2018-2021 so 80% of real numbers land inside

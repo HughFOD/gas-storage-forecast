@@ -24,6 +24,9 @@ class FakeResponse:
 def tmp_data(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "RAW", tmp_path / "raw")
     monkeypatch.setattr(config, "ROOT", tmp_path)
+    from gasstore import http
+    monkeypatch.setattr(http, "PAUSE_S", 0)
+    monkeypatch.setattr(http, "RETRY_WAITS_S", (0, 0, 0))
     return tmp_path
 
 
@@ -103,3 +106,24 @@ def test_parse_eia_history_page():
     assert df["week_ending"].iloc[0] == pd.Timestamp("2025-12-05")
     assert df["week_ending"].iloc[-1] == pd.Timestamp("2026-11-20") and df["storage_bcf"].iloc[-1] == 919
     assert (df["week_ending"].dt.dayofweek == 4).all()
+
+
+def test_parse_latest_weekly_report(monkeypatch):
+    """Shape copied from https://ir.eia.gov/ngs/wngsr.json (release of Dec 17 2026)."""
+    from gasstore import storage
+
+    sample = {"series": [
+        {"series_id": "png.nw2_epg0_swo_r48_bcf.w", "data": [["2026-12-11", 3756], ["2026-12-04", 3811], ["2025-12-11", 3603]]},
+        {"series_id": "png.nw2_epg0_swo_r31_bcf.w", "data": [["2026-12-11", 894], ["2026-12-04", 904], ["2025-12-11", 804]]},
+    ]}
+
+    class R:
+        def json(self):
+            return sample
+    monkeypatch.setattr("gasstore.http.get", lambda url, **kw: R())
+    df = storage.fetch_latest_report()
+    assert list(df["week_ending"].dt.strftime("%Y-%m-%d")) == ["2026-12-04", "2026-12-11"]
+    assert df.loc[1, "total"] == 3756 and df.loc[1, "East"] == 894
+    hist = pd.DataFrame({"week_ending": pd.to_datetime(["2026-11-27", "2026-12-04"]), "storage_bcf": [3834, 3811]})
+    merged = storage._merge_latest(hist, df, {"total": "storage_bcf"})
+    assert list(merged["storage_bcf"]) == [3834, 3811, 3756]

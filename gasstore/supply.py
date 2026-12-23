@@ -9,7 +9,7 @@ import io
 
 import pandas as pd
 
-from . import config
+from . import config, sources
 
 FEATURES = ["lng_bcfd", "prod_bcfd", "mex_bcfd", "lng_yoy", "prod_yoy"]
 
@@ -32,19 +32,19 @@ def fetch_supply(refresh: bool = True) -> pd.DataFrame | None:
         df["month"] = pd.PeriodIndex(df["month"], freq="M")
         return df
     try:
-        import requests
+        from .http import get
 
         cols = []
         for name, url in config.SUPPLY_SERIES.items():
-            r = requests.get(url, timeout=60, headers={"User-Agent": "gas-storage-nowcast (student project)"})
-            r.raise_for_status()
-            cols.append(_parse(r.content, name))
+            cols.append(_parse(get(url).content, name))
         df = pd.concat(cols, axis=1).dropna().reset_index()
         df.to_csv(cache, index=False)
+        sources.ok("monthly supply", str(df["month"].max()))
         print(f"  Downloaded EIA monthly supply data through {df['month'].max()}")
         return df
     except Exception as e:  # noqa: BLE001
-        print(f"  !! Couldn't download supply data ({e}); skipping the supply model.")
+        print(f"::warning::Couldn't download EIA monthly supply data ({e}).")
+        sources.failed("monthly supply", str(e))
         if cache.exists():
             df = pd.read_csv(cache)
             df["month"] = pd.PeriodIndex(df["month"], freq="M")

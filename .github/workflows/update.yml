@@ -5,6 +5,7 @@ name: Daily nowcast update
 on:
   schedule:
     - cron: "7 16 * * *"      # 16:07 UTC = 12:07 PM New York time in summer, 11:07 AM in winter
+    - cron: "23 10 * * *"     # early-morning run, so a fresh forecast is locked before each release
   workflow_dispatch:           # also lets you run it by hand from the Actions tab
     inputs:                    # optional: record the analyst survey for a week (e.g. from the news on Wednesday)
       week_ending:
@@ -28,6 +29,9 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: "1"                       # show log lines as they happen
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}     # optional: free key from https://www.eia.gov/opendata/register.php
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,6 +63,8 @@ jobs:
           git config user.name "nowcast-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f docs output/real data/raw/storage.csv data/forecast_log.csv data/consensus.csv
+          git add -f data/raw/storage_regional.csv data/raw/supply_monthly.csv data/raw/sources.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Nowcast update $(date -u +%Y-%m-%d)"
-          git push
+          for i in 1 2 3; do git pull --rebase -q origin main && git push && exit 0; sleep 10; done
+          exit 1

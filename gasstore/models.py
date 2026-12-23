@@ -149,7 +149,12 @@ def walk_forward(df: pd.DataFrame, test_start: str | None = None, frames: dict |
     for M in MODELS:
         fs = _frames_for(M, frames)
         if fs is None:
-            NOTES[M.name] = f"skipped: no '{M.frame}' input"
+            have = frames.get(M.frame)
+            if M.frame != "regions" and have is not None:
+                missing = sorted(set(M.features) - set(have.columns))
+                NOTES[M.name] = f"skipped: missing inputs {', '.join(missing)}"
+            else:
+                NOTES[M.name] = f"skipped: no '{M.frame}' data this run"
             continue
         parts = [_walk_one(M, f, weeks) for f in fs.values()]
         NOTES[M.name] = {"test weeks": len(weeks), **{k or "national": len(pp) for k, pp in zip(fs, parts)}}

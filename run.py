@@ -63,6 +63,18 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
                                for _, r in bad.head(40).iterrows()}}
     pred = models.walk_forward(df, frames=frames)
     notes["models"] = models.NOTES
+    from gasstore import sources
+    notes["warnings"] = sources.problems() if mode == "analyze" else []
+    if mode == "analyze":  # is the newest EIA week actually in the data?
+        now_et = pd.Timestamp.now(tz=forecastlog.ET)
+        w = pd.Timestamp(now_et.date()) - pd.Timedelta(days=(now_et.dayofweek - 4) % 7)  # last Friday
+        while forecastlog.report_due(w) > now_et:
+            w -= pd.Timedelta(days=7)
+        have = stor["week_ending"].max()
+        if have < w:
+            notes["warnings"].append(f"Storage data ends with the week of {have:%b %-d}; EIA has since "
+                                     f"published through {w:%b %-d}, but the download is failing.")
+            print(f"::warning::{notes['warnings'][-1]}")
     (out / "run_notes.json").write_text(json.dumps(notes, indent=1, default=str))
     m = report.metrics(pred)
     hold = pd.Timestamp(config.HOLDOUT_START)
@@ -73,6 +85,18 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
     best = val.sort_values("MAE (Bcf)").iloc[0]["model"]
     print("    validation (2018-2021) average miss: " +
           ", ".join(f"{r['model']} {r['MAE (Bcf)']:.1f}" for _, r in val.sort_values("MAE (Bcf)").iterrows()))
+    # The model chosen when every input loaded is the 'preferred' one. If its data is missing
+    # today, the runner-up is published and the site says so, instead of switching silently.
+    prev_file = out / "best.json"
+    preferred = (json.loads(prev_file.read_text()).get("preferred", best) if prev_file.exists() else best)
+    if not any(isinstance(v, str) and v.startswith("skipped") for v in models.NOTES.values()):
+        preferred = best
+    if preferred != best:
+        notes.setdefault("warnings", []).append(
+            f"Publishing {best} because the preferred model ({preferred}) is missing data this run.")
+        print(f"::warning::{notes['warnings'][-1]}")
+    notes["preferred"] = preferred
+    (out / "run_notes.json").write_text(json.dumps(notes, indent=1, default=str))
     now = models.nowcast(df, pred, frames)
     if mode == "analyze" and not now.empty:
         forecastlog.update(now[now["model"] == best])
@@ -88,7 +112,7 @@ def analyze(stor: pd.DataFrame, wk: pd.DataFrame, daily: pd.DataFrame, out, mode
     m_val.round(2).to_csv(out / "metrics_validation.csv", index=False)
     m_hold.round(2).to_csv(out / "metrics_holdout.csv", index=False)
     (out / "best.json").write_text(json.dumps({
-        "best": best, "chosen_on": f"{config.TEST_START[:4]}-{hold.year - 1}",
+        "best": best, "preferred": preferred, "chosen_on": f"{config.TEST_START[:4]}-{hold.year - 1}",
         "holdout_from": config.HOLDOUT_START, "last_week": f"{last_week:%Y-%m-%d}"}))
     df.to_csv(out / "weekly_features.csv", index=False)
     if not now.empty:
