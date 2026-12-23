@@ -91,3 +91,7 @@ Results go to `output/real/`: `summary.md`, `nowcast.csv`, `metrics.csv`, `predi
 - Storage change is computed as the difference in reported levels, which differs from EIA's "implied flow" in weeks with reclassifications.
 - Nowcasts for weeks still in progress use forecast weather, so they are less certain than the ranges suggest.
 - Weather is not the only driver: production, LNG exports, pipeline exports to Mexico and outages also matter, and are not in the model yet.
+
+## Reviews
+
+Five AI expert-role reviews of the method, data, statistics and site (December 2026) are in [reviews/](reviews/README.md), with what was changed in response.
