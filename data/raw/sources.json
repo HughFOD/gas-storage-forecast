@@ -1,16 +1,16 @@
 {
  "monthly supply": {
-  "last_success": "2026-12-24T17:32Z",
+  "last_success": "2026-12-24T21:15Z",
   "latest_data": "2026-09",
   "status": "ok"
  },
  "regional storage": {
-  "last_success": "2026-12-24T17:32Z",
+  "last_success": "2026-12-24T21:15Z",
   "latest_data": "2026-12-18",
   "status": "ok"
  },
  "storage": {
-  "last_success": "2026-12-24T17:22Z",
+  "last_success": "2026-12-24T21:15Z",
   "latest_data": "2026-12-18",
   "status": "ok"
  }
