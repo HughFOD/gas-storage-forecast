@@ -1,7 +1,7 @@
 week_ending,model,pred,lower,upper,avg5,forecast_days
-2026-12-25,Weather-adjusted 5-yr avg,-79.8,-115.1,-44.4,-117.8,3.0
-2026-12-25,Ridge regression,-64.7,-86.5,-42.9,-117.8,3.0
-2026-12-25,Gradient boosting,-62.0,-98.6,-25.3,-117.8,3.0
-2026-12-25,"Ridge, customer-weighted weather",-69.2,-88.4,-50.1,-117.8,3.0
-2026-12-25,Ridge + supply data,-68.0,-88.1,-48.0,-117.8,3.0
-2026-12-25,Regional model,-85.2,-109.4,-61.0,-117.8,3.0
+2026-12-25,Weather-adjusted 5-yr avg,-80.5,-115.2,-45.8,-117.8,2.0
+2026-12-25,Ridge regression,-64.8,-86.6,-43.1,-117.8,2.0
+2026-12-25,Gradient boosting,-59.0,-95.7,-22.3,-117.8,2.0
+2026-12-25,"Ridge, customer-weighted weather",-69.9,-89.0,-50.8,-117.8,2.0
+2026-12-25,Ridge + supply data,-69.0,-89.1,-49.0,-117.8,2.0
+2026-12-25,Regional model,-87.1,-111.4,-62.9,-117.8,2.0

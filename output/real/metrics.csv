@@ -1,9 +1,9 @@
 model,season,weeks,MAE (Bcf),RMSE (Bcf),bias (Bcf),beats 5-yr avg (% of weeks),surprise direction right (%),80% range covered (%)
-Weather-adjusted 5-yr avg,all year,468,20.31,26.14,-2.52,57.48,74.81,79.57
+Weather-adjusted 5-yr avg,all year,468,20.31,26.13,-2.52,57.48,74.81,79.57
 Ridge regression,all year,468,14.44,18.38,-5.02,69.44,85.29,82.69
 Gradient boosting,all year,468,17.75,24.13,-2.14,65.38,80.55,80.53
-"Ridge, customer-weighted weather",all year,468,14.14,17.88,-4.86,69.44,84.54,82.69
-Ridge + supply data,all year,468,12.96,16.75,-0.01,71.79,88.03,81.73
+"Ridge, customer-weighted weather",all year,468,14.13,17.88,-4.86,69.44,84.54,82.69
+Ridge + supply data,all year,468,12.95,16.75,-0.01,71.79,88.03,81.73
 Regional model,all year,468,13.92,18.02,-3.21,72.44,85.79,80.77
 5-year average,all year,468,30.04,44.16,-0.91,0.0,,78.85
 Same week last year,all year,468,39.97,58.53,-0.94,37.18,51.37,78.61
@@ -17,12 +17,12 @@ Regional model,injection,275,12.31,15.68,-3.77,63.64,80.28,81.12
 5-year average,injection,275,17.24,22.85,0.28,0.0,,78.71
 Same week last year,injection,275,22.97,29.85,-0.33,36.36,52.29,79.92
 Last week's change,injection,275,18.89,24.56,-1.9,43.27,67.43,79.92
-Weather-adjusted 5-yr avg,withdrawal,193,24.11,30.73,0.33,71.5,84.15,82.63
-Ridge regression,withdrawal,193,16.07,20.49,-3.07,82.38,91.8,82.63
+Weather-adjusted 5-yr avg,withdrawal,193,24.1,30.72,0.32,71.5,84.15,82.63
+Ridge regression,withdrawal,193,16.06,20.48,-3.08,82.38,91.8,82.63
 Gradient boosting,withdrawal,193,23.02,30.37,-1.93,75.13,87.98,81.44
-"Ridge, customer-weighted weather",withdrawal,193,15.52,19.45,-3.06,83.42,92.9,82.63
-Ridge + supply data,withdrawal,193,14.58,18.95,3.61,82.9,92.35,82.04
-Regional model,withdrawal,193,16.2,20.91,-2.42,84.97,92.35,80.24
+"Ridge, customer-weighted weather",withdrawal,193,15.51,19.44,-3.08,83.42,92.9,82.63
+Ridge + supply data,withdrawal,193,14.57,18.94,3.6,82.9,92.35,82.04
+Regional model,withdrawal,193,16.21,20.91,-2.42,84.97,92.35,80.24
 5-year average,withdrawal,193,48.28,63.13,-2.61,0.0,,79.04
 Same week last year,withdrawal,193,64.19,83.89,-1.8,38.34,50.27,76.65
 Last week's change,withdrawal,193,56.92,75.11,2.16,43.01,60.11,79.04

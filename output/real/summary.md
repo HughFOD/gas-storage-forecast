@@ -13,12 +13,12 @@ Last EIA week in the data: **2026-12-18**. Every forecast was made using only in
 
 | model                            |   MAE (Bcf) |   RMSE (Bcf) |   bias (Bcf) |   beats 5-yr avg (% of weeks) |   surprise direction right (%) |   80% range covered (%) |
 |:---------------------------------|------------:|-------------:|-------------:|------------------------------:|-------------------------------:|------------------------:|
-| Weather-adjusted 5-yr avg        |        18.6 |         24.1 |         -1.4 |                          62.5 |                           79.8 |                    80.7 |
+| Weather-adjusted 5-yr avg        |        18.5 |         24.1 |         -1.4 |                          62.5 |                           79.8 |                    80.7 |
 | Ridge regression                 |        13.1 |         16.9 |         -3.9 |                          72.2 |                           86.5 |                    82.6 |
 | Gradient boosting                |        16.1 |         21.4 |         -2.4 |                          68.3 |                           82.1 |                    79.2 |
 | Ridge, customer-weighted weather |        12.6 |         16.3 |         -2.9 |                          73.4 |                           86.5 |                    83.4 |
 | Ridge + supply data              |        11.8 |         15.6 |          0.3 |                          73.4 |                           88.3 |                    83   |
-| Regional model                   |        13.5 |         17.8 |         -1.4 |                          75.3 |                           87.4 |                    82.6 |
+| Regional model                   |        13.6 |         17.8 |         -1.4 |                          75.3 |                           87.4 |                    82.6 |
 | 5-year average                   |        31.1 |         45.3 |         -0.6 |                           0   |                          nan   |                    79.5 |
 | Same week last year              |        40.7 |         60.2 |         -1.5 |                          38.2 |                           52.9 |                    79.2 |
 | Last week's change               |        34.8 |         53   |          0.3 |                          46.3 |                           65   |                    80.3 |
@@ -31,7 +31,7 @@ Last EIA week in the data: **2026-12-18**. Every forecast was made using only in
 | Ridge regression                 |        14.4 |         18.4 |         -5   |                          69.4 |                           85.3 |                    82.7 |
 | Gradient boosting                |        17.8 |         24.1 |         -2.1 |                          65.4 |                           80.5 |                    80.5 |
 | Ridge, customer-weighted weather |        14.1 |         17.9 |         -4.9 |                          69.4 |                           84.5 |                    82.7 |
-| Ridge + supply data              |        13   |         16.8 |         -0   |                          71.8 |                           88   |                    81.7 |
+| Ridge + supply data              |        13   |         16.7 |         -0   |                          71.8 |                           88   |                    81.7 |
 | Regional model                   |        13.9 |         18   |         -3.2 |                          72.4 |                           85.8 |                    80.8 |
 | 5-year average                   |        30   |         44.2 |         -0.9 |                           0   |                          nan   |                    78.8 |
 | Same week last year              |        40   |         58.5 |         -0.9 |                          37.2 |                           51.4 |                    78.6 |
@@ -39,7 +39,7 @@ Last EIA week in the data: **2026-12-18**. Every forecast was made using only in
 
 ## Nowcast for weeks EIA hasn't released yet
 
-- Week ending **Fri Dec 25, 2026**: **-68 Bcf** (80% range -88 to -48); 5-year average -118 (3 of 7 days use forecast weather, so less certain). EIA releases it Thu Dec 31.
+- Week ending **Fri Dec 25, 2026**: **-69 Bcf** (80% range -89 to -49); 5-year average -118 (2 of 7 days use forecast weather, so less certain). EIA releases it Thu Dec 31.
 
 ## Model vs analyst consensus
 
