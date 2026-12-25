@@ -7,4 +7,4 @@ week_ending,report_due,model,pred,lower,upper,avg5,forecast_days,logged_at,sourc
 2026-12-04,2026-12-10T10:30:00-05:00,Ridge + supply data,-11.2,-33.6,7.0,-113.0,0,2026-12-10T06:17Z,daily run
 2026-12-11,2026-12-17T10:30:00-05:00,Ridge + supply data,-44.5,-66.8,-26.2,-96.8,1,2026-12-16T23:00Z,daily run
 2026-12-18,2026-12-24T10:30:00-05:00,"Ridge, customer-weighted weather",-86.6,-104.8,-65.6,-98.0,2,2026-12-22T21:31Z,daily run
-2026-12-25,2026-12-31T10:30:00-05:00,Ridge + supply data,-69.4,-89.5,-49.3,-117.8,1,2026-12-25T17:25Z,daily run
+2026-12-25,2026-12-31T10:30:00-05:00,Ridge + supply data,-69.3,-89.4,-49.3,-117.8,1,2026-12-25T21:16Z,daily run
