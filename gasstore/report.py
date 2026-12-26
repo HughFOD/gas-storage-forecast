@@ -161,10 +161,13 @@ def summary(m, best, now, quality, cons, mode, out: Path, last_week, m_hold=None
         "", f"## All methods, {period}", "", a[cols].round(1).to_markdown(), "",
         f"## All methods, {config.TEST_START[:4]} onward", "", full[cols].round(1).to_markdown(), "",
     ]
-    if now is not None and not now.empty:
+    # Other models can reach a week the published one can't yet (its monthly supply data
+    # may stop a month short), so only the published model's own weeks are listed.
+    ours = now[now["model"] == best].sort_values("week_ending") if now is not None and not now.empty else None
+    if ours is not None and not ours.empty:
         lines += ["## Nowcast for weeks EIA hasn't released yet", ""]
-        for wk, g in now.groupby("week_ending"):
-            r = g[g["model"] == best].iloc[0]
+        for _, r in ours.iterrows():
+            wk = r["week_ending"]
             fc = int(r["forecast_days"])
             note = f" ({fc} of 7 days use forecast weather, so less certain)" if fc else ""
             lines.append(f"- Week ending **{wk:%a %b %d, %Y}**: **{r['pred']:+.0f} Bcf** "

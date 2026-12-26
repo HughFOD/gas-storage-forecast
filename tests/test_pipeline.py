@@ -48,3 +48,31 @@ def test_new_candidates_run_on_demo_data():
     assert counts.nunique() == 1  # every model scored on the same weeks
     now = models.nowcast(df, pred, frames)
     assert "Regional model" in set(now["model"])
+
+
+def test_summary_when_the_published_model_reaches_fewer_weeks(tmp_path):
+    """At a month change the weather already covers a January week, but the supply model
+    still waits for EIA's October figures. The report must list the weeks it can forecast
+    instead of crashing (this stopped the daily run on 2026-12-26)."""
+    stor, daily = synthetic.make(today=pd.Timestamp("2024-12-28").date())
+    sets = weather.weather_sets(daily)
+    df = features.build(stor, sets["base"])
+    months = pd.period_range("2005-01", "2024-09", freq="M")
+    supply = pd.DataFrame({"month": months, "lng_exports": 3e5, "dry_production": 3e6, "mexico_exports": 1.5e5})
+    frames = {"cust": features.add_supply(features.build(stor, sets["cust"]), supply)}
+    pred = models.walk_forward(df, test_start="2023-01-01", frames=frames)
+    now = models.nowcast(df, pred, frames)
+    best = "Ridge + supply data"
+    dec, jan = pd.Timestamp("2024-12-27"), pd.Timestamp("2025-01-03")
+    assert set(now["week_ending"]) == {dec, jan}
+    assert list(now.loc[now["model"] == best, "week_ending"]) == [dec]
+
+    q = quality.check(df, daily, pred[pred["model"] == best])
+    m = report.metrics(pred)
+    last = stor["week_ending"].max()
+    text = report.summary(m, best, now, q, None, "test", tmp_path, last)
+    assert "Dec 27, 2024" in text and "Jan 03, 2025" not in text
+
+    # With no week it can forecast, the section is left out.
+    text = report.summary(m, best, now[now["model"] != best], q, None, "test", tmp_path, last)
+    assert "## Nowcast for weeks" not in text
