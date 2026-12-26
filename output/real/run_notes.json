@@ -64,17 +64,7 @@
  },
  "regional gaps": {
   "weeks missing from the regional table": [],
-  "unusable weeks": {
-   "2026-12-25": [
-    "change_bcf"
-   ],
-   "2027-01-01": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
-    "change_bcf"
-   ]
-  }
+  "unusable weeks": {}
  },
  "models": {
   "Weather-adjusted 5-yr avg": {
