@@ -45,7 +45,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--flame);outline-offs
 .mast .brand{font-family:var(--display);font-weight:700;font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
 h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.005em}
 h1{font-size:clamp(1.6rem,3.3vw,2.35rem);line-height:1.1;margin:22px 0 4px}
-.dek{color:var(--muted);font-size:.95rem;line-height:1.4;margin:0 0 14px}
+.dek{color:var(--muted);font-size:.95rem;line-height:1.4;margin:8px 0 14px}.dek a{text-decoration:underline}h1{text-wrap:balance}
 h2{font-size:1.75rem;line-height:1.15;margin:0 0 6px}
 h3{font-size:1.2rem;margin:0 0 4px}
 section{padding:60px 0 0}
@@ -66,7 +66,9 @@ color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 
 .call .unit{font-family:var(--display);font-size:2rem;font-weight:600;color:var(--flame);opacity:.85}
 
-.call .what{font-size:1.25rem;line-height:1.3;font-weight:600;color:var(--ink);margin:12px 0 0}
+.call .say{margin:0;font-size:1.35rem;line-height:1.3}.call .say>span{display:block}.call .say .figline{display:flex;align-items:center;margin:10px 0 12px}
+.call .say .unit{line-height:1.05}.call .say b{font-weight:600}
+.call .what{font-size:1.05rem;line-height:1.3;font-weight:400;color:var(--muted);margin:12px 0 0}
 .call .why{color:var(--muted);margin:4px 0 0}
 .side{display:grid;gap:14px;min-width:220px;padding-left:28px;border-left:1px solid var(--line)}
 .side .kicker{display:block;margin-bottom:2px}
@@ -96,7 +98,8 @@ color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 .trust{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}.trust>div{padding:9px 0 9px 12px}
 .trust>.last{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;border-bottom:1px solid var(--line)}.trust>.last .kicker{grid-column:1/-1}.trust>.last+div{border-left:0;padding-left:0}
 .trust b{font-size:1.15rem}.trust .kicker{font-size:.72rem;letter-spacing:.05em}.trust span:last-child{font-size:.8rem}
-.call .what{font-size:1.12rem}}
+.call .what{font-size:.95rem;margin-top:8px}.call .say{font-size:1.1rem}.call .say .figline{margin:6px 0 8px}.call .say>span:last-child{text-wrap:balance}
+.side{grid-template-columns:1fr;gap:5px}.side>div{display:flex;align-items:baseline;gap:8px}.side .kicker{margin:0 auto 0 0}.side .sub2{order:2}.call .unit{font-size:1.6rem}}
 .side .sub2{color:var(--muted);font-size:.88rem}
 
 /* live record: every row lined up on the forecast */
@@ -189,6 +192,8 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const NS = "http://www.w3.org/2000/svg";
 const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
 const sgn = v => { const q = Math.round(Math.abs(v)); return (q === 0 ? "" : v > 0 ? "+" : "−") + q.toLocaleString(); };
+const amt = v => Math.round(Math.abs(v)).toLocaleString();
+const words = v => amt(v) + (amt(v) === "0" ? "" : v > 0 ? " added" : " taken out");
 const fmtD = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
@@ -202,12 +207,12 @@ function nice(lo, hi, n) {
 /* Hero scale: model range, forecast, 5-year average and zero on one number line. */
 function drawScale() {
   const host = document.getElementById("scale"); if (!host || !D.now) return;
-  const n = D.now, W = Math.max(280, host.clientWidth || 600), H = 96, pad = 18;
+  const n = D.now, W = Math.max(280, host.clientWidth || 600), H = 104, pad = 18;
   const lo = Math.min(n.lower, n.avg5, n.pred, 0), hi = Math.max(n.upper, n.avg5, n.pred, 0);
   const m = (hi - lo) * 0.12 + 3, a = lo - m, b = hi + m;
   const x = v => pad + (v - a) / (b - a) * (W - 2 * pad);
   const s = el("svg", {viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img",
-    "aria-label": `Model range ${sgn(n.lower)} to ${sgn(n.upper)} Bcf, forecast ${sgn(n.pred)}, 5-year average ${sgn(n.avg5)}`}, host);
+    "aria-label": `Billion cubic feet. Forecast ${words(n.pred)}, range ${words(n.lower)} to ${words(n.upper)}, 5-year average ${words(n.avg5)}`}, host);
   const y = 44;
   const flame = css("--flame"), soft = css("--flame-soft");  // the forecast is always blue; orange is the 5-year average
   const txt = (X, Y, t, st, anchor) => { const e = el("text", {x: X, y: Y, "text-anchor": anchor || "middle", style: st}, s); e.textContent = t; return e; };
@@ -217,6 +222,9 @@ function drawScale() {
   if (a < 0 && b > 0) {
     el("line", {x1: x(0), x2: x(0), y1: y - 20, y2: y + 20, stroke: css("--muted"), "stroke-width": 2}, s);
   }
+  const dir = "font:12px var(--body);fill:" + css("--muted");
+  if (x(0) > 72) txt(x(0), y + 54, "← taken out", dir, "end");
+  if (W - pad - x(0) > 60) txt(x(0) + 8, y + 54, "added →", dir, "start");
   // model range
   el("rect", {x: x(n.lower), y: y - 11, width: Math.max(3, x(n.upper) - x(n.lower)), height: 22, rx: 5,
     fill: soft, stroke: flame, "stroke-width": 1.2, "stroke-opacity": .55}, s);
@@ -228,12 +236,12 @@ function drawScale() {
   // labels above: forecast and average, nudged apart if close
   let xp = x(n.pred), xa = x(n.avg5); const gap = 46;
   if (Math.abs(xp - xa) < gap) { const mid = (xp + xa) / 2, d = gap / 2 * (xp <= xa ? 1 : -1); xp = mid - d; xa = mid + d; }
-  txt(xp, y - 24, sgn(n.pred), "font:700 15px var(--display);fill:" + flame);
-  txt(xa, y - 24, sgn(n.avg5), "font:600 14px var(--display);fill:" + css("--heat"));
+  txt(xp, y - 24, amt(n.pred), "font:700 15px var(--display);fill:" + flame);
+  txt(xa, y - 24, amt(n.avg5), "font:600 14px var(--display);fill:" + css("--heat"));
   // labels below: range endpoints and zero
   const below = "font:600 13px var(--display);fill:" + css("--ink");
   const xl = x(n.lower), xu = x(n.upper);
-  txt(xl, y + 34, sgn(n.lower), below); txt(xu, y + 34, sgn(n.upper), below);
+  txt(xl, y + 34, amt(n.lower), below); txt(xu, y + 34, amt(n.upper), below);
   if (a < 0 && b > 0 && Math.abs(x(0) - xl) > 30 && Math.abs(x(0) - xu) > 30)
     txt(x(0), y + 34, "0", "font:600 13px var(--display);fill:" + css("--muted"));
 }
@@ -471,17 +479,21 @@ def build(src=None, dest=None) -> str:
             after = (f"<div><span class=kicker>Storage after</span><div class=val>{lev:,.0f} <small>Bcf</small></div>"
                      f"<div class=sub2>{abs(gap):,} {'above' if gap >= 0 else 'below'} average</div></div>")
         way, bias = siteparts.lean(live)
-        leans = f" Forecasts have run {siteparts.num(bias)} Bcf too {way} on average; this one is not adjusted." if way else ""
+        leans = siteparts.lean_line(way, bias)
         kept = (f" Live, it has caught {int(live['in_range'].sum())} of {len(live)}." if len(live) else "")
         wider = " Days that use a weather forecast add more uncertainty." if fc else ""
+        way_p = siteparts.whole(r["pred"])
+        direction = "taken out of storage" if way_p < 0 else "added to storage" if way_p > 0 else "of change in storage"
         call_html = f"""<article class=call aria-label="This week's forecast">
-<p class=when id=due data-due="{due.isoformat()}">Model forecast for the week ending <b>{wk:%b %-d}</b>{saved}. EIA reports <b>{due:%A, %b %-d}, {due:%-I:%M} {'a.m.' if due.hour < 12 else 'p.m.'} ET</b></p>
+<p class=when id=due data-due="{due.isoformat()}"><b>This week's forecast</b>{saved}. EIA reports <b>{due:%A, %b %-d}, {due:%-I:%M} {'a.m.' if due.hour < 12 else 'p.m.'} ET</b></p>
 <div class=call-main>
-<div><div class=figline><div class=fig>{_sgn(r['pred']) or '0'}</div><div class=unit>Bcf</div></div>
+<div><p class=say><span>I expect the report to show</span>
+<span class=figline><span class=fig>{siteparts.num(r['pred'])}</span><span class=unit>billion cubic<br>feet (Bcf)</span></span>
+<span><b>{direction}</b> in the week ending {wk:%b %-d}.</span></p>
 <p class=what>{siteparts.versus_normal(r['pred'], r['avg5'])}</p><p class=why>{why}</p></div>
 <div class=side>
-<div><span class=kicker>5-year average</span><div class="val avg">{_sgn(r['avg5'])} <small>Bcf</small></div></div>
-<div><span class=kicker>Likely range (80%)</span><div class=val>{_sgn(r['lower'])} to {_sgn(r['upper'])} <small>Bcf</small></div></div>
+<div><span class=kicker>5-year average</span><div class="val avg">{siteparts.moved(r['avg5'])}</div></div>
+<div><span class=kicker>Likely range (80%)</span><div class=val>{siteparts.moved_range(r['lower'], r['upper'])}</div></div>
 {after}
 </div></div>
 {siteparts.trust(live)}
@@ -589,8 +601,8 @@ The test bought gas futures the day before a report when the model expected less
 <div class=row><span class=brand>Gas Storage Forecast</span><a class=by href="https://hughod.com/">Hugh O'Donnell</a></div>
 </header>
 
-<h1>{title}</h1>
-<p class=dek>US natural gas storage, reported weekly by the Energy Information Administration (EIA). Bcf = billion cubic feet.</p>
+<h1>I forecast the weekly US gas storage report before it comes out</h1>
+<p class=dek>Each week the US Energy Information Administration (EIA) reports how much natural gas was added to storage or taken out. Traders and utilities watch it because it can move gas prices. <a href="https://hughod.com/notes/gas.html">What is this?</a></p>
 {notice_html}
 {call_html}
 

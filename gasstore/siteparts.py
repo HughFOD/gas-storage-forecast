@@ -38,6 +38,22 @@ def num(v, d=0) -> str:
     return "–" if pd.isna(v) else sgn(abs(v), d).lstrip("+")
 
 
+def moved(v, d=0) -> str:
+    """A storage change in words: "74 taken out", "20 added", "0"."""
+    n = num(v, d)
+    return n if sgn(v, d)[0] not in "+−" else f"{n} {'added' if v > 0 else 'taken out'}"
+
+
+def moved_range(lower, upper, d=0) -> str:
+    """A range in words, smaller amount first; both directions are named when it crosses zero."""
+    a, b = sgn(lower, d)[0], sgn(upper, d)[0]
+    if a == MINUS and b == "+":
+        return f"{moved(lower, d)} to {moved(upper, d)}"
+    if a == MINUS:
+        return f"{num(upper, d)} to {moved(lower, d)}"
+    return f"{num(lower, d)} to {moved(upper, d)}"
+
+
 def _near_edge(r) -> bool:
     return min(abs(r["actual"] - r["lower"]), abs(r["actual"] - r["upper"])) < 1
 
@@ -118,9 +134,9 @@ def last_result(live: pd.DataFrame) -> dict | None:
     r = live.iloc[-1]
     d = 1 if _near_edge(r) else 0
     if r["in_range"]:
-        text = f"EIA said {sgn(r['actual'], d)}, inside our {sgn(r['lower'], d)} to {sgn(r['upper'], d)}"
+        text = f"EIA said {moved(r['actual'], d)}, inside our range of {moved_range(r['lower'], r['upper'], d)}"
     else:
-        text = f"EIA said {sgn(r['actual'], d)}, outside our {sgn(r['lower'], d)} to {sgn(r['upper'], d)}"
+        text = f"EIA said {moved(r['actual'], d)}, outside our range of {moved_range(r['lower'], r['upper'], d)}"
     ours, avg = whole(r["miss"]), whole(r["miss_avg5"])
     if ours != avg:
         text += (f". {'We were closer than the 5-year average' if ours < avg else 'The 5-year average was closer'} "
@@ -157,6 +173,14 @@ def lean(live: pd.DataFrame) -> tuple[str, float]:
     if (err < 0).sum() / n >= 0.7 and bias < 0:
         return "low", bias
     return "", bias
+
+
+def lean_line(way: str, bias: float) -> str:
+    """The lean in words, for a forecast shown without a sign: too high means more gas left than forecast."""
+    if not way:
+        return ""
+    pair = "more gas was taken out (or less added)" if way == "high" else "less gas was taken out (or more added)"
+    return f" On average, {num(bias)} Bcf {pair} than forecast; this one is not adjusted."
 
 
 def landing_title(live: pd.DataFrame) -> str:

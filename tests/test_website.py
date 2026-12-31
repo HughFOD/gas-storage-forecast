@@ -55,6 +55,21 @@ def test_halves_round_away_from_zero_and_zero_has_no_sign():
     assert [siteparts.sgn(v) for v in (10.5, -44.5, 0.3, -0.2)] == ["+11", "−45", "0", "0"]
 
 
+@pytest.mark.parametrize("lower,upper,want", [
+    (-93.7, -53.6, "54 to 94 taken out"), (47, 87, "47 to 87 added"), (-8, 40, "8 taken out to 40 added"),
+    (-20, 0.3, "0 to 20 taken out"), (-0.4, 21, "0 to 21 added"),
+])
+def test_ranges_in_words(lower, upper, want):
+    assert siteparts.moved_range(lower, upper) == want
+
+
+def test_amounts_and_lean_in_words():
+    assert [siteparts.moved(v) for v in (-73.7, 20, 0.2)] == ["74 taken out", "20 added", "0"]
+    assert "10 Bcf more gas was taken out (or less added)" in siteparts.lean_line("high", 10.2)
+    assert "10 Bcf less gas was taken out (or more added)" in siteparts.lean_line("low", -10.2)
+    assert siteparts.lean_line("", 3) == ""
+
+
 def test_weather_line_by_season():
     assert "heating need 16% below" in siteparts.weather_line(dict(hdd=161, hdd_normal=192, cdd=4, cdd_normal=6), 2)
     assert siteparts.weather_line(dict(hdd=0, hdd_normal=2, cdd=90, cdd_normal=75)).startswith("Hot week")
@@ -63,7 +78,7 @@ def test_weather_line_by_season():
 
 def test_a_hairline_miss_is_wrong_and_shows_the_decimals():
     r = siteparts.last_result(record([HIT, MISS]))
-    assert r["word"] == "Wrong" and "+77.0" in r["text"] and "+77.3" in r["text"]
+    assert r["word"] == "Wrong" and "77.0 added" in r["text"] and "77.3 to" in r["text"]
     assert "0.3 outside range" in siteparts.landing(record([MISS]))
 
 
