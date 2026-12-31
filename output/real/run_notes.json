@@ -3,35 +3,35 @@
   "cust",
   "regions"
  ],
- "regional storage weeks": 886,
+ "regional storage weeks": 887,
  "regional spans": {
   "East": [
-   886,
+   887,
    "2010-01-01",
-   "2026-12-18"
+   "2026-12-25"
   ],
   "Midwest": [
-   886,
+   887,
    "2010-01-01",
-   "2026-12-18"
+   "2026-12-25"
   ],
   "South Central": [
-   886,
+   887,
    "2010-01-01",
-   "2026-12-18"
+   "2026-12-25"
   ],
   "Mountain": [
-   886,
+   887,
    "2010-01-01",
-   "2026-12-18"
+   "2026-12-25"
   ],
   "Pacific": [
-   886,
+   887,
    "2010-01-01",
-   "2026-12-18"
+   "2026-12-25"
   ]
  },
- "supply months": 357,
+ "supply months": 358,
  "daily weather cities": [
   "Atlanta",
   "Boston",
@@ -56,54 +56,48 @@
   "Washington"
  ],
  "region frames": {
-  "East": 885,
-  "Midwest": 885,
-  "South Central": 885,
-  "Mountain": 885,
-  "Pacific": 885
+  "East": 886,
+  "Midwest": 886,
+  "South Central": 886,
+  "Mountain": 886,
+  "Pacific": 886
  },
  "regional gaps": {
   "weeks missing from the regional table": [],
   "unusable weeks": {
-   "2026-12-25": [
-    "change_bcf"
-   ],
    "2027-01-01": [
-    "chg_lag1",
-    "dev_lag1",
-    "surplus_lag1",
     "change_bcf"
    ]
   }
  },
  "models": {
   "Weather-adjusted 5-yr avg": {
-   "test weeks": 468,
-   "national": 468
+   "test weeks": 469,
+   "national": 469
   },
   "Ridge regression": {
-   "test weeks": 468,
-   "national": 468
+   "test weeks": 469,
+   "national": 469
   },
   "Gradient boosting": {
-   "test weeks": 468,
-   "national": 468
+   "test weeks": 469,
+   "national": 469
   },
   "Ridge, customer-weighted weather": {
-   "test weeks": 468,
-   "national": 468
+   "test weeks": 469,
+   "national": 469
   },
   "Ridge + supply data": {
-   "test weeks": 468,
-   "national": 468
+   "test weeks": 469,
+   "national": 469
   },
   "Regional model": {
-   "test weeks": 468,
-   "East": 468,
-   "Midwest": 468,
-   "South Central": 468,
-   "Mountain": 468,
-   "Pacific": 468
+   "test weeks": 469,
+   "East": 469,
+   "Midwest": 469,
+   "South Central": 469,
+   "Mountain": 469,
+   "Pacific": 469
   }
  },
  "warnings": [],

@@ -1,28 +1,28 @@
 model,season,weeks,MAE (Bcf),RMSE (Bcf),bias (Bcf),beats 5-yr avg (% of weeks),surprise direction right (%),80% range covered (%)
-Weather-adjusted 5-yr avg,all year,468,20.31,26.13,-2.52,57.48,74.81,79.57
-Ridge regression,all year,468,14.44,18.38,-5.02,69.44,85.29,82.69
-Gradient boosting,all year,468,17.75,24.13,-2.14,65.38,80.55,80.53
-"Ridge, customer-weighted weather",all year,468,14.13,17.88,-4.86,69.44,84.54,82.69
-Ridge + supply data,all year,468,12.95,16.75,-0.01,71.79,88.03,81.73
-Regional model,all year,468,13.92,18.02,-3.21,72.44,85.79,80.77
-5-year average,all year,468,30.04,44.16,-0.91,0.0,,78.85
-Same week last year,all year,468,39.97,58.53,-0.94,37.18,51.37,78.61
-Last week's change,all year,468,34.57,51.78,-0.22,43.16,64.09,79.57
+Weather-adjusted 5-yr avg,all year,469,20.28,26.1,-2.53,57.57,74.88,79.62
+Ridge regression,all year,469,14.43,18.36,-4.99,69.51,85.32,82.73
+Gradient boosting,all year,469,17.73,24.1,-2.15,65.46,80.6,80.58
+"Ridge, customer-weighted weather",all year,469,14.11,17.86,-4.84,69.51,84.58,82.73
+Ridge + supply data,all year,469,12.93,16.73,0.01,71.86,88.06,81.77
+Regional model,all year,469,13.91,18.0,-3.22,72.49,85.82,80.82
+5-year average,all year,469,30.06,44.15,-0.99,0.0,,78.9
+Same week last year,all year,469,39.97,58.5,-0.85,37.1,51.49,78.66
+Last week's change,all year,469,34.54,51.73,-0.27,43.28,64.18,79.62
 Weather-adjusted 5-yr avg,injection,275,17.65,22.35,-4.52,47.64,66.97,77.51
 Ridge regression,injection,275,13.29,16.74,-6.39,60.36,79.82,82.73
 Gradient boosting,injection,275,14.06,18.53,-2.29,58.55,74.31,79.92
 "Ridge, customer-weighted weather",injection,275,13.16,16.69,-6.12,59.64,77.52,82.73
-Ridge + supply data,injection,275,11.82,15.02,-2.55,64.0,84.4,81.53
+Ridge + supply data,injection,275,11.82,15.02,-2.53,64.0,84.4,81.53
 Regional model,injection,275,12.31,15.68,-3.77,63.64,80.28,81.12
 5-year average,injection,275,17.24,22.85,0.28,0.0,,78.71
 Same week last year,injection,275,22.97,29.85,-0.33,36.36,52.29,79.92
 Last week's change,injection,275,18.89,24.56,-1.9,43.27,67.43,79.92
-Weather-adjusted 5-yr avg,withdrawal,193,24.1,30.72,0.32,71.5,84.15,82.63
-Ridge regression,withdrawal,193,16.06,20.48,-3.08,82.38,91.8,82.63
-Gradient boosting,withdrawal,193,23.02,30.37,-1.93,75.13,87.98,81.44
-"Ridge, customer-weighted weather",withdrawal,193,15.51,19.44,-3.08,83.42,92.9,82.63
-Ridge + supply data,withdrawal,193,14.57,18.94,3.6,82.9,92.35,82.04
-Regional model,withdrawal,193,16.21,20.91,-2.42,84.97,92.35,80.24
-5-year average,withdrawal,193,48.28,63.13,-2.61,0.0,,79.04
-Same week last year,withdrawal,193,64.19,83.89,-1.8,38.34,50.27,76.65
-Last week's change,withdrawal,193,56.92,75.11,2.16,43.01,60.11,79.04
+Weather-adjusted 5-yr avg,withdrawal,194,24.01,30.65,0.29,71.65,84.24,82.74
+Ridge regression,withdrawal,194,16.03,20.44,-3.01,82.47,91.85,82.74
+Gradient boosting,withdrawal,194,22.93,30.29,-1.95,75.26,88.04,81.55
+"Ridge, customer-weighted weather",withdrawal,194,15.45,19.39,-3.04,83.51,92.93,82.74
+Ridge + supply data,withdrawal,194,14.52,18.89,3.61,82.99,92.39,82.14
+Regional model,withdrawal,194,16.16,20.86,-2.45,85.05,92.39,80.36
+5-year average,withdrawal,194,48.23,63.03,-2.79,0.0,,79.17
+Same week last year,withdrawal,194,64.08,83.72,-1.57,38.14,50.54,76.79
+Last week's change,withdrawal,194,56.74,74.93,2.04,43.3,60.33,79.17
