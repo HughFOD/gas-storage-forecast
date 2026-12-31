@@ -40,11 +40,11 @@ def test_headline(pred, avg5, lo, hi, want):
 
 
 @pytest.mark.parametrize("pred,avg5,want", [
-    (-68.5, -117.8, "49 Bcf less gas leaving storage than normal"),
-    (-150, -118, "32 Bcf more gas leaving storage than normal"),
-    (80, 60, "20 Bcf more gas going into storage than normal"),
-    (40, 60, "20 Bcf less gas going into storage than normal"),
-    (-5, 10, "Normal is an injection of 10 Bcf"),
+    (-68.5, -117.8, "49 Bcf less gas taken out than the 5-year average"),
+    (-150, -118, "32 Bcf more gas taken out than the 5-year average"),
+    (80, 60, "20 Bcf more gas added than the 5-year average"),
+    (40, 60, "20 Bcf less gas added than the 5-year average"),
+    (-5, 10, "The 5-year average is 10 Bcf added"),
     (60, 60, "The same as the 5-year average"),
 ])
 def test_versus_normal(pred, avg5, want):
@@ -65,9 +65,17 @@ def test_ranges_in_words(lower, upper, want):
 
 def test_amounts_and_lean_in_words():
     assert [siteparts.moved(v) for v in (-73.7, 20, 0.2)] == ["74 taken out", "20 added", "0"]
-    assert "10 Bcf more gas was taken out (or less added)" in siteparts.lean_line("high", 10.2)
-    assert "10 Bcf less gas was taken out (or more added)" in siteparts.lean_line("low", -10.2)
+    assert "storage ended up 10 Bcf lower" in siteparts.lean_line("high", 10.2)
+    assert "storage ended up 10 Bcf higher" in siteparts.lean_line("low", -10.2)
     assert siteparts.lean_line("", 3) == ""
+
+
+def test_forecast_and_result_say_the_direction_once_unless_it_differs():
+    text = lambda *a: re.sub("<[^>]+>", "", siteparts.pair(*a)).strip()
+    assert text(-73.7, -79) == "Forecast 73.7 EIA 79 taken out"
+    assert text(16.3, 20) == "Forecast 16.3 EIA 20 added"
+    assert text(2.1, -5) == "Forecast 2.1 added EIA 5 taken out"
+    assert text(2.1, 0) == "Forecast 2.1 added EIA 0"
 
 
 def test_weather_line_by_season():
@@ -83,8 +91,8 @@ def test_a_hairline_miss_is_wrong_and_shows_the_decimals():
 
 
 def test_last_result_says_when_the_average_was_closer():
-    assert "The 5-year average was closer (it missed by 3, we missed by 14)" in siteparts.last_result(record([HIT]))["text"]
-    assert "We were closer than the 5-year average (we missed by 6, it missed by 7)" in siteparts.last_result(record([MISS]))["text"]
+    assert "The 5-year average was closer (it missed by 3, I missed by 14)" in siteparts.last_result(record([HIT]))["text"]
+    assert "I was closer than the 5-year average (I missed by 6, it missed by 7)" in siteparts.last_result(record([MISS]))["text"]
 
 
 def test_duplicate_surveys_do_not_count_twice():
@@ -108,7 +116,7 @@ def test_luck_wording():
 
 def test_report_card_says_the_bad_news():
     card = siteparts.report_card(record([MISS] * 6))
-    assert "Loses to the analysts" in card and "Runs too high" in card
+    assert "Loses to the analysts" in card and "Storage ends up lower than forecast" in card
     assert "Nothing yet" in siteparts.misses(record([HIT]))
     assert "And 2 earlier" in siteparts.misses(record([MISS] * 6))
 

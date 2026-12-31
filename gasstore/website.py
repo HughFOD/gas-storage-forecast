@@ -67,7 +67,7 @@ color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 .call .unit{font-family:var(--display);font-size:2rem;font-weight:600;color:var(--flame);opacity:.85}
 
 .call .say{margin:0;font-size:1.35rem;line-height:1.3}.call .say>span{display:block}.call .say .figline{display:flex;align-items:center;margin:10px 0 12px}
-.call .say .unit{line-height:1.05}.call .say b{font-weight:600}
+.call .say .unit{line-height:1.05}.call .say b{font-weight:600}.call .say>span:last-child{text-wrap:balance}
 .call .what{font-size:1.05rem;line-height:1.3;font-weight:400;color:var(--muted);margin:12px 0 0}
 .call .why{color:var(--muted);margin:4px 0 0}
 .side{display:grid;gap:14px;min-width:220px;padding-left:28px;border-left:1px solid var(--line)}
@@ -98,16 +98,16 @@ color:var(--flame);font-variant-numeric:tabular-nums;letter-spacing:-.025em}
 .trust{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}.trust>div{padding:9px 0 9px 12px}
 .trust>.last{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;border-bottom:1px solid var(--line)}.trust>.last .kicker{grid-column:1/-1}.trust>.last+div{border-left:0;padding-left:0}
 .trust b{font-size:1.15rem}.trust .kicker{font-size:.72rem;letter-spacing:.05em}.trust span:last-child{font-size:.8rem}
-.call .what{font-size:.95rem;margin-top:8px}.call .say{font-size:1.1rem}.call .say .figline{margin:6px 0 8px}.call .say>span:last-child{text-wrap:balance}
+.call .what{font-size:.95rem;margin-top:8px}.call .say{font-size:1.1rem}.call .say .figline{margin:6px 0 8px}
 .side{grid-template-columns:1fr;gap:5px}.side>div{display:flex;align-items:baseline;gap:8px}.side .kicker{margin:0 auto 0 0}.side .sub2{order:2}.call .unit{font-size:1.6rem}}
 .side .sub2{color:var(--muted);font-size:.88rem}
 
 /* live record: every row lined up on the forecast */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:0 0 18px}
 .panel h3{margin:0 0 8px}
-.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin:0 190px 4px 218px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin:0 190px 4px 290px}
 .landing{list-style:none;margin:0;padding:0}
-.landing li{display:grid;grid-template-columns:52px 150px 1fr 182px;gap:8px;align-items:center;min-height:42px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.landing li{display:grid;grid-template-columns:52px 222px 1fr 182px;gap:8px;align-items:center;min-height:42px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .landing .wk{font-weight:600;white-space:nowrap}
 .landing .said{color:var(--muted);font-size:.9rem;white-space:nowrap}.landing .said b{color:var(--ink);font-weight:600}
 .landing .track{position:relative;height:24px}
@@ -142,6 +142,7 @@ details>*:not(summary){margin-bottom:18px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.98rem}
 th,td{padding:10px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
 tbody tr:last-child td{border-bottom:0}
+.panel th,.panel td{padding:10px}td.w{white-space:normal;min-width:86px}td.wide{min-width:128px}.nb{white-space:nowrap}
 th{font-weight:600;color:var(--muted);font-size:.9rem;vertical-align:bottom;white-space:normal}
 th:first-child,td:first-child,.l{text-align:left}
 tr.best td{font-weight:600;background:var(--flame-soft)}
@@ -485,7 +486,7 @@ def build(src=None, dest=None) -> str:
         way_p = siteparts.whole(r["pred"])
         direction = "taken out of storage" if way_p < 0 else "added to storage" if way_p > 0 else "of change in storage"
         call_html = f"""<article class=call aria-label="This week's forecast">
-<p class=when id=due data-due="{due.isoformat()}"><b>This week's forecast</b>{saved}. EIA reports <b>{due:%A, %b %-d}, {due:%-I:%M} {'a.m.' if due.hour < 12 else 'p.m.'} ET</b></p>
+<p class=when id=due data-due="{due.isoformat()}"><b>Latest forecast</b>{saved}. EIA reports <b>{due:%A, %b %-d}, {due:%-I:%M} {'a.m.' if due.hour < 12 else 'p.m.'} ET</b></p>
 <div class=call-main>
 <div><p class=say><span>I expect the report to show</span>
 <span class=figline><span class=fig>{siteparts.num(r['pred'])}</span><span class=unit>billion cubic<br>feet (Bcf)</span></span>
@@ -575,10 +576,10 @@ The test bought gas futures the day before a report when the model expected less
         try:
             eia = r["detail"].split(" Bcf vs model ")[0].replace("EIA ", "")
             mod = r["detail"].split(" Bcf vs model ")[1].split(" (")[0]
-            eia, mod = eia.replace("-", "−"), mod.replace("-", "−")
+            eia, mod = (siteparts.moved(float(x.replace("−", "-").replace(",", ""))) for x in (eia, mod))
             flagged += (f"<li><span class=d>Week ending {r['week_ending']:%b %-d, %Y}</span><br>"
-                        f"EIA reported {eia} Bcf; the model said {mod}.</li>")
-        except (IndexError, AttributeError):
+                        f"EIA reported {eia}; the model said {mod}.</li>")
+        except (IndexError, AttributeError, ValueError):
             continue
     repo = f"<a href='{REPO_URL}'>Code on GitHub</a>" if REPO_URL else ""
 
@@ -589,7 +590,7 @@ The test bought gas futures the day before a report when the model expected less
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>Natural gas storage forecast | Hugh O'Donnell</title>
 <meta name=description content="A weather-driven prediction of the weekly EIA natural gas storage report, with its full track record.">
-<meta property="og:title" content="Natural gas storage forecast"><meta property="og:description" content="{title}{': ' + _sgn(data['now']['pred']) + ' Bcf this week' if 'now' in data else ''}. With its full live record, right and wrong.">
+<meta property="og:title" content="Natural gas storage forecast"><meta property="og:description" content="{title}{': ' + siteparts.moved(data['now']['pred']).replace(' ', ' Bcf ', 1) if 'now' in data else ''}. With its full live record, right and wrong.">
 <meta property="og:image" content="https://hughod.com/gas-storage-forecast/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://hughod.com/gas-storage-forecast/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel=preconnect href=https://fonts.googleapis.com><link rel=preconnect href=https://fonts.gstatic.com crossorigin>
 <link rel=stylesheet href="{FONTS}">

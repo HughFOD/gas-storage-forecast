@@ -54,6 +54,14 @@ def moved_range(lower, upper, d=0) -> str:
     return f"{num(lower, d)} to {moved(upper, d)}"
 
 
+def pair(pred, actual) -> str:
+    """Forecast and result side by side; the direction is said once when both went the same way."""
+    a, b = moved(pred, 1), moved(actual)
+    (x, _, xw), (y, _, yw) = a.partition(" "), b.partition(" ")
+    first = "" if xw == yw else f" {xw}"
+    return f"Forecast <b>{x}</b>{first} <span class=nb>EIA <b>{y}</b> {yw}</span>"
+
+
 def _near_edge(r) -> bool:
     return min(abs(r["actual"] - r["lower"]), abs(r["actual"] - r["upper"])) < 1
 
@@ -83,10 +91,10 @@ def versus_normal(pred, avg5) -> str:
     if gap == 0:
         return "The same as the 5-year average"
     if (p < 0) != (a < 0) and a != 0 and p != 0:
-        return f"Normal is {'a withdrawal' if a < 0 else 'an injection'} of {abs(a)} Bcf"
+        return f"The 5-year average is {abs(a)} Bcf {'taken out' if a < 0 else 'added'}"
     if p < 0 or (p == 0 and a < 0):
-        return f"{gap} Bcf {'less' if abs(p) < abs(a) else 'more'} gas leaving storage than normal"
-    return f"{gap} Bcf {'less' if abs(p) < abs(a) else 'more'} gas going into storage than normal"
+        return f"{gap} Bcf {'less' if abs(p) < abs(a) else 'more'} gas taken out than the 5-year average"
+    return f"{gap} Bcf {'less' if abs(p) < abs(a) else 'more'} gas added than the 5-year average"
 
 
 def weather_line(row, forecast_days=0) -> str:
@@ -134,13 +142,13 @@ def last_result(live: pd.DataFrame) -> dict | None:
     r = live.iloc[-1]
     d = 1 if _near_edge(r) else 0
     if r["in_range"]:
-        text = f"EIA said {moved(r['actual'], d)}, inside our range of {moved_range(r['lower'], r['upper'], d)}"
+        text = f"EIA said {moved(r['actual'], d)}, inside my range of {moved_range(r['lower'], r['upper'], d)}"
     else:
-        text = f"EIA said {moved(r['actual'], d)}, outside our range of {moved_range(r['lower'], r['upper'], d)}"
+        text = f"EIA said {moved(r['actual'], d)}, outside my range of {moved_range(r['lower'], r['upper'], d)}"
     ours, avg = whole(r["miss"]), whole(r["miss_avg5"])
     if ours != avg:
-        text += (f". {'We were closer than the 5-year average' if ours < avg else 'The 5-year average was closer'} "
-                 f"({'we' if ours < avg else 'it'} missed by {min(ours, avg)}, {'it' if ours < avg else 'we'} missed by {max(ours, avg)})")
+        text += (f". {'I was closer than the 5-year average' if ours < avg else 'The 5-year average was closer'} "
+                 f"({'I' if ours < avg else 'it'} missed by {min(ours, avg)}, {'it' if ours < avg else 'I'} missed by {max(ours, avg)})")
     return {"right": bool(r["in_range"]), "word": "Right" if r["in_range"] else "Wrong", "text": text,
             "week": f"{r['week_ending']:%b %-d}"}
 
@@ -157,7 +165,7 @@ def trust(live: pd.DataFrame) -> str:
     s = live.dropna(subset=["consensus_bcf"])
     if len(s):
         w = int((s["miss"] < s["miss_cons"]).sum())
-        out += f"<div><span class=kicker>Against analysts</span><b>{w} of {len(s)} weeks</b><span>our forecast beat their survey</span></div>"
+        out += f"<div><span class=kicker>Against analysts</span><b>{w} of {len(s)} weeks</b><span>my forecast beat their survey</span></div>"
     return f"<div class=trust>{out}</div>"
 
 
@@ -176,17 +184,17 @@ def lean(live: pd.DataFrame) -> tuple[str, float]:
 
 
 def lean_line(way: str, bias: float) -> str:
-    """The lean in words, for a forecast shown without a sign: too high means more gas left than forecast."""
+    """The lean without signs: a change that came in below the forecast leaves less gas in storage."""
     if not way:
         return ""
-    pair = "more gas was taken out (or less added)" if way == "high" else "less gas was taken out (or more added)"
-    return f" On average, {num(bias)} Bcf {pair} than forecast; this one is not adjusted."
+    return (f" On average, storage ended up {num(bias)} Bcf {'lower' if way == 'high' else 'higher'} than forecast; "
+            "this one is not adjusted.")
 
 
 def landing_title(live: pd.DataFrame) -> str:
     way = lean(live)[0]
     if way:
-        return f"EIA keeps landing {'below' if way == 'high' else 'above'} our number"
+        return f"Storage keeps ending up {'lower' if way == 'high' else 'higher'} than I forecast"
     return "Where each report landed"
 
 
@@ -211,7 +219,7 @@ def landing(live: pd.DataFrame, pending=None, rows: int = 12) -> str:
     out = ""
     if pending is not None:
         out += (f"<li class=wait><span class=wk>{pending['week_ending']:%b %-d}</span>"
-                f"<span class=said>Forecast <b>{sgn(pending['pred'], 1)}</b></span>"
+                f"<span class=said>Forecast <b>{num(pending['pred'], 1)}</b> {moved(pending['pred'], 1).partition(' ')[2]}</span>"
                 f"<span class=track aria-hidden=true>{bar(pending, ' open')}<i class=mid></i></span>"
                 f"<span class=res>EIA reports {pending['due']:%b %-d}</span></li>")
     for _, r in show.iterrows():
@@ -223,11 +231,11 @@ def landing(live: pd.DataFrame, pending=None, rows: int = 12) -> str:
             gap = f"<i class=gap style='left:{x(a)};width:{50 * (b - a) / m:.2f}%'></i>"
         note = f"off by {num(r['miss'], 1)}" if hit else f"{num(r['actual'] - edge, 1)} outside range"
         out += (f"<li><span class=wk>{r['week_ending']:%b %-d}</span>"
-                f"<span class=said>Forecast <b>{sgn(r['pred'], 1)}</b> EIA <b>{sgn(r['actual'], 0)}</b></span>"
+                f"<span class=said>{pair(r['pred'], r['actual'])}</span>"
                 f"<span class=track aria-hidden=true>{bar(r)}{gap}<i class=mid></i>"
                 f"<i class='dot{'' if hit else ' ring'}' style='left:{x(err)}'></i></span>"
                 f"<span class=res><b class='tag {'hit' if hit else 'miss'}'>{'Right' if hit else 'Wrong'}</b> <small>{note}</small></span></li>")
-    return (f"<div class=axis aria-hidden=true><span>← EIA lower</span><span>our forecast</span><span>EIA higher →</span></div>"
+    return (f"<div class=axis aria-hidden=true><span>← less in storage</span><span>my forecast</span><span>more in storage →</span></div>"
             f"<ul class=landing>{out}</ul>")
 
 
@@ -264,10 +272,11 @@ def report_card(live: pd.DataFrame) -> str:
     way, bias = lean(live)
     hi, lo = int((live["pred"] > live["actual"]).sum()), int((live["pred"] < live["actual"]).sum())
     if way:
-        cards.append((f"Runs too {way}", f"{'Above' if way == 'high' else 'Below'} EIA's number in {hi if way == 'high' else lo} of {n}. "
-                      f"The average error is {sgn(bias)} Bcf."))
+        cards.append((f"Storage ends up {'lower' if way == 'high' else 'higher'} than forecast",
+                      f"True in {hi if way == 'high' else lo} of {n} weeks. The average gap is {num(bias)} Bcf."))
     else:
-        cards.append(("No clear lean" if not few else "Too early to see a lean", f"Above EIA's number in {hi} of {n}."))
+        cards.append(("No clear lean" if not few else "Too early to see a lean",
+                      f"Storage ended up lower than forecast in {hi} of {n} weeks."))
     return "<div class=cards>" + "".join(f"<div><h3>{t}</h3><p>{p}</p></div>" for t, p in cards) + "</div>"
 
 
@@ -277,26 +286,29 @@ def misses(live: pd.DataFrame, most: int = 4) -> str:
         return ""
     wrong = live[~live["in_range"].astype(bool)].iloc[::-1]
     if wrong.empty:
-        return "<div class=corr><h3>What we got wrong</h3><p>Nothing yet: every live forecast has been right so far.</p></div>"
+        return "<div class=corr><h3>What I got wrong</h3><p>Nothing yet: every live forecast has been right so far.</p></div>"
     out = ""
     for _, r in wrong.head(most).iterrows():
-        out += (f"<p><b>Week ending {r['week_ending']:%b %-d}.</b> We said {sgn(r['pred'], 1)}, range {sgn(r['lower'], 1)} to "
-                f"{sgn(r['upper'], 1)}. EIA said {sgn(r['actual'], 1)}."
+        out += (f"<p><b>Week ending {r['week_ending']:%b %-d}.</b> I said {moved(r['pred'], 1)}, range {moved_range(r['lower'], r['upper'], 1)}. "
+                f"EIA said {moved(r['actual'], 1)}."
                 + (" The 5-year average was almost exact." if r["miss_avg5"] < 2 else "") + "</p>")
     more = len(wrong) - most
     if more > 0:
         out += f"<p>And {more} earlier.</p>"
-    return f"<div class=corr><h3>What we got wrong</h3>{out}</div>"
+    return f"<div class=corr><h3>What I got wrong</h3>{out}</div>"
 
 
 def log_table(live: pd.DataFrame) -> str:
+    def cell(text):          # keep "taken out" on one line when the cell wraps
+        return text.replace("taken out", "<span class=nb>taken out</span>")
+
     rows = ""
     for _, r in live.iloc[::-1].iterrows():
         rows += (f"<tr><td>{r['week_ending']:%b %-d, %Y}</td>"
                  f"<td>{pd.Timestamp(r['logged_at']).tz_convert(ET):%a %b %-d, %-I:%M %p}</td>"
-                 f"<td>{sgn(r['pred'], 1)}</td><td>{sgn(r['lower'], 1)} to {sgn(r['upper'], 1)}</td><td><b>{sgn(r['actual'])}</b></td>"
-                 f"<td>{sgn(r['avg5'], 1)}</td><td>{sgn(r['consensus_bcf'])}</td>"
-                 f"<td>{'Right' if r['in_range'] else 'Wrong'}</td><td class=l>{html.escape(str(r['model']).replace('customer-weighted weather', 'customer weights'))}</td></tr>")
+                 f"<td class=w>{cell(moved(r['pred'], 1))}</td><td class='w wide'>{cell(moved_range(r['lower'], r['upper'], 1))}</td><td class=w><b>{cell(moved(r['actual']))}</b></td>"
+                 f"<td class=w>{cell(moved(r['avg5'], 1))}</td><td class=w>{cell(moved(r['consensus_bcf']))}</td>"
+                 f"<td>{'Right' if r['in_range'] else 'Wrong'}</td><td class='l w wide'>{html.escape(str(r['model']).replace('customer-weighted weather', 'customer weights'))}</td></tr>")
     return ("<div class=tablewrap tabindex=0 role=region aria-label='Every live forecast'><table><thead><tr><th>Week ending</th><th>Locked (ET)</th><th>Forecast</th><th>Range</th>"
             "<th>EIA</th><th>5-yr average</th><th>Analysts</th><th>Result</th><th class=l>Model used</th></tr></thead>"
             f"<tbody>{rows}</tbody></table></div>")
