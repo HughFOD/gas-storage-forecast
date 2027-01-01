@@ -39,7 +39,7 @@ Last EIA week in the data: **2026-12-25**. Every forecast was made using only in
 
 ## Nowcast for weeks EIA hasn't released yet
 
-- Week ending **Fri Jan 01, 2027**: **-68 Bcf** (80% range -88 to -48); 5-year average -85 (1 of 7 days use forecast weather, so less certain). EIA releases it Thu Jan 07.
+- Week ending **Fri Jan 01, 2027**: **-68 Bcf** (80% range -87 to -48); 5-year average -85 (1 of 7 days use forecast weather, so less certain). EIA releases it Thu Jan 07.
 
 ## Model vs analyst consensus
 
